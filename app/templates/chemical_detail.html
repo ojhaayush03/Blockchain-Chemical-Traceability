@@ -1,0 +1,546 @@
+{% extends "base.html" %}
+
+{% block title %}Chemical Details - {{ chemical.name }}{% endblock %}
+
+{% block content %}
+<div class="chemical-detail">
+    <h2>Chemical Details: {{ chemical.name }}</h2>
+    
+    {% if anomalies %}
+    <div class="alert alert-warning anomaly-alert">
+        <h4><i class="fas fa-exclamation-triangle"></i> Anomalies Detected</h4>
+        <ul class="anomaly-list">
+            {% for anomaly in anomalies %}
+            <li>
+                <strong>{{ anomaly.anomaly_type|replace('_', ' ')|title }}:</strong> 
+                {{ anomaly.description }}
+                <span class="anomaly-date">(Detected: {{ anomaly.detected_at.strftime('%Y-%m-%d %H:%M') }})</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+    
+    <div class="detail-section">
+        <h3>Basic Information</h3>
+        <div class="detail-grid">
+            <div class="detail-item">
+                <span class="label">ID:</span>
+                <span class="value">{{ chemical.id }}</span>
+            </div>
+            <div class="detail-item">
+                <span class="label">Name:</span>
+                <span class="value">{{ chemical.name }}</span>
+            </div>
+            <div class="detail-item">
+                <span class="label">RFID Tag:</span>
+                <span class="value">{{ chemical.rfid_tag }}</span>
+            </div>
+            <div class="detail-item">
+                <span class="label">Manufacturer:</span>
+                <span class="value">{{ chemical.manufacturer_org.name if chemical.manufacturer_org else 'Not specified' }}</span>
+            </div>
+            <div class="detail-item">
+                <span class="label">Registered By:</span>
+                <span class="value">{{ chemical.registered_by.username if chemical.registered_by else 'Unknown' }}</span>
+            </div>
+            <div class="detail-item">
+                <span class="label">Quantity:</span>
+                <span class="value">{{ chemical.quantity if chemical.quantity else 'Not specified' }} {{ chemical.unit if chemical.unit else '' }}</span>
+                {% if current_user.role.value == 'manufacturer' and chemical.manufacturer_org_id == current_user.organization_id %}
+                <button type="button" class="btn btn-sm btn-primary" id="editQuantityBtn">Edit</button>
+                {% endif %}
+            </div>
+            <div class="detail-item">
+                <span class="label">Batch Number:</span>
+                <span class="value">{{ chemical.batch_number if chemical.batch_number else 'Not specified' }}</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="detail-section">
+        <h3>Chemical Properties</h3>
+        <div class="detail-grid">
+            <div class="detail-item">
+                <span class="label">CAS Number:</span>
+                <span class="value">{{ chemical.cas_number if chemical.cas_number else 'Not specified' }}</span>
+            </div>
+            <div class="detail-item">
+                <span class="label">Hazard Class:</span>
+                <span class="value">{{ chemical.hazard_class if chemical.hazard_class else 'Not specified' }}</span>
+            </div>
+            <div class="detail-item">
+                <span class="label">Storage Condition:</span>
+                <span class="value">{{ chemical.storage_condition if chemical.storage_condition else 'Not specified' }}</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="detail-section">
+        <h3>Dates</h3>
+        <div class="detail-grid">
+            <div class="detail-item">
+                <span class="label">Received Date:</span>
+                <span class="value">{{ chemical.received_date if chemical.received_date else 'Not specified' }}</span>
+            </div>
+            <div class="detail-item">
+                <span class="label">Expiry Date:</span>
+                <span class="value">{{ chemical.expiry_date if chemical.expiry_date else 'Not specified' }}</span>
+            </div>
+        </div>
+    </div>
+    
+    {% if chemical.description %}
+    <div class="detail-section">
+        <h3>Description</h3>
+        <p>{{ chemical.description }}</p>
+    </div>
+    {% endif %}
+    
+    <div class="detail-section">
+        <h3>Movement History</h3>
+        
+        <div class="detail-actions">
+            <a href="{{ url_for('dashboard_bp.dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+            {% if current_user.is_admin %}
+            <a href="{{ url_for('admin_bp.anomalies') }}" class="btn btn-warning">View All Anomalies</a>
+            {% endif %}
+        </div>
+        {% if logs %}
+        <table>
+            <tr>
+                <th>Date/Time</th>
+                <th>Location</th>
+                <th>Status</th>
+                <th>Moved By</th>
+                <th>Purpose</th>
+                <th>Remarks</th>
+            </tr>
+            {% for log in logs %}
+            <tr class="{{ 'suspicious-movement' if log.validation_status == 'suspicious' else '' }}">
+                <td>{{ log.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>{{ log.location }}</td>
+                <td>{{ log.status if log.status else '' }}</td>
+                <td>{{ log.moved_by if log.moved_by else '' }}</td>
+                <td>{{ log.purpose if log.purpose else '' }}</td>
+                <td>{{ log.remarks if log.remarks else '' }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p>No movement logs found for this chemical.</p>
+        {% endif %}
+    </div>
+    
+    <div class="actions">
+        <a href="{{ url_for('dashboard_bp.dashboard') }}" class="button">Back to Dashboard</a>
+    </div>
+</div>
+
+<!-- Quantity Edit Modal -->
+<div class="modal" id="quantityEditModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Chemical Quantity</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="quantityEditForm" method="POST" action="{{ url_for('dashboard_bp.update_chemical_quantity', chemical_id=chemical.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-group">
+                        <label for="quantity">Quantity ({{ chemical.unit if chemical.unit else 'units' }}):</label>
+                        <input type="number" class="form-control" id="quantity" name="quantity" value="{{ chemical.quantity if chemical.quantity else 0 }}" step="0.01" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="reason">Reason for update:</label>
+                        <textarea class="form-control" id="reason" name="reason" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Update Quantity</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Initialize the quantity edit modal
+document.addEventListener('DOMContentLoaded', function() {
+    const editBtn = document.getElementById('editQuantityBtn');
+    if (editBtn) {
+        editBtn.addEventListener('click', function() {
+            // Show the modal
+            $('#quantityEditModal').modal('show');
+        });
+    }
+});
+
+// Update verification status
+function updateVerificationStatus(logIndex, verified, details = {}) {
+    const statusElement = document.getElementById(`verification-${logIndex}`);
+    if (statusElement) {
+        const statusText = statusElement.querySelector('.status-text');
+        const statusDetails = statusElement.querySelector('.status-details');
+        
+        if (!statusText || !statusDetails) {
+            console.log(`Missing elements for verification-${logIndex}`);
+            return;
+        }
+        
+        if (verified) {
+            statusText.textContent = 'Verified';
+            statusText.className = 'status-text verified';
+            
+            // Update details
+            if (details.tx_hash) {
+                const txElement = statusDetails.querySelector('.tx-hash');
+                if (txElement) txElement.textContent = `Transaction: ${details.tx_hash.substring(0, 10)}...`;
+            }
+            if (details.block_number) {
+                const blockElement = statusDetails.querySelector('.block-number');
+                if (blockElement) blockElement.textContent = `Block: ${details.block_number}`;
+            }
+            if (details.timestamp) {
+                const timeElement = statusDetails.querySelector('.timestamp');
+                if (timeElement) timeElement.textContent = `Time: ${new Date(details.timestamp * 1000).toLocaleString()}`;
+            }
+            statusDetails.style.display = 'block';
+            
+            // Update the validation status in the row to 'verified' and make the entire row green
+            const row = statusElement.closest('tr');
+            if (row) {
+                row.classList.add('blockchain-verified-row');
+                const validationStatusElement = row.querySelector('.validation-status');
+                if (validationStatusElement) {
+                    validationStatusElement.textContent = 'Verified';
+                    validationStatusElement.className = 'validation-status verified';
+                }
+            }
+        } else {
+            statusText.textContent = 'Pending';
+            statusText.className = 'status-text pending';
+            statusDetails.style.display = 'none';
+        }
+    }
+}
+
+// Check blockchain status first
+// Add styles for blockchain status and validation
+const style = document.createElement('style');
+style.textContent = `
+    /* Anomaly Alert Styles */
+    .anomaly-alert {
+        margin-bottom: 20px;
+        padding: 15px;
+        border-radius: 8px;
+        background-color: #fff3cd;
+        border-left: 5px solid #ffc107;
+    }
+    
+    .anomaly-alert h4 {
+        margin-top: 0;
+        color: #856404;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .anomaly-list {
+        margin-top: 10px;
+        padding-left: 25px;
+    }
+    
+    .anomaly-list li {
+        margin-bottom: 8px;
+    }
+    
+    .anomaly-date {
+        font-size: 0.8rem;
+        color: #6c757d;
+        margin-left: 5px;
+    }
+    
+    .detail-actions {
+        margin-bottom: 15px;
+        display: flex;
+        gap: 10px;
+    }
+    
+    .suspicious-movement {
+        background-color: #fff0f0;
+    }
+    
+    .blockchain-verified-row {
+        background-color: #e8f5e9 !important;
+        transition: background-color 0.5s ease;
+    }
+    
+    .validation-status {
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-weight: bold;
+        display: inline-block;
+    }
+    
+    .validation-status.verified {
+        background-color: #e8f5e9;
+        color: #2e7d32;
+    }
+    
+    .validation-status.suspicious {
+        background-color: #ffebee;
+        color: #c62828;
+    }
+    
+    .validation-status.pending {
+        background-color: #fff8e1;
+        color: #f57f17;
+    }
+
+    .blockchain-status {
+        position: relative;
+        cursor: pointer;
+    }
+    .blockchain-status .status-text {
+        display: inline-block;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 0.9em;
+    }
+    .blockchain-status .status-text.verified {
+        background-color: #e6ffe6;
+        color: #006600;
+    }
+    .blockchain-status .status-text.pending {
+        background-color: #fff3e6;
+        color: #cc7700;
+    }
+    .blockchain-status .status-text.failed {
+        background-color: #ffe6e6;
+        color: #cc0000;
+    }
+    .blockchain-status .status-details {
+        position: absolute;
+        z-index: 100;
+        background: white;
+        border: 1px solid #ccc;
+        padding: 10px;
+        border-radius: 4px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        min-width: 200px;
+        display: none;
+    }
+    .blockchain-status:hover .status-details {
+        display: block;
+    }
+`;
+document.head.appendChild(style);
+
+// Check blockchain status
+fetch('{{ url_for("main.blockchain_status") }}')
+    .then(response => {
+        if (!response.ok) {
+            throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+        return response.json();
+    })
+    .then(statusData => {
+        console.log('Blockchain status:', statusData);
+        
+        // Always try to fetch verification data, even if blockchain status shows disconnected
+        // This allows our fallback mechanisms to work
+        console.log('Fetching blockchain verification data...');
+        
+        // Fetch blockchain verification for this chemical's movements
+        return fetch('{{ url_for("main.blockchain_verification", tag_id=chemical.rfid_tag) }}')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                return response.json();
+            });
+    })
+    .then(data => {
+        console.log('Blockchain verification data:', data);
+        
+        // Handle different response scenarios
+        if (data.success) {
+            // Check for chemical registration information
+            console.log('Chemical registration data:', data.chemical_registration);
+            if (data.chemical_registration && data.chemical_registration.registered === true) {
+                console.log('Chemical is registered on blockchain:', data.chemical_registration);
+                
+                // Create and display chemical registration info
+                const registrationInfo = document.createElement('div');
+                registrationInfo.className = 'blockchain-registration-info';
+                registrationInfo.innerHTML = `
+                    <div class="blockchain-registration-header">
+                        <h3>BLOCKCHAIN REGISTRATION STATUS</h3>
+                        <span class="verified-badge">REGISTERED ON BLOCKCHAIN ✓</span>
+                    </div>
+                    <div class="blockchain-registration-details">
+                        <p><strong>Chemical ID:</strong> {{ chemical.rfid_tag }}</p>
+                        <p><strong>Chemical Name:</strong> {{ chemical.name }}</p>
+                        <p><strong>Manufacturer:</strong> {{ chemical.manufacturer_org.name }}</p>
+                        <p><strong>Movement Records:</strong> ${data.chemical_registration.movement_count || 0}</p>
+                        <p><strong>Transaction Hash:</strong> <span class="tx-hash">${data.chemical_registration.transaction_hash || 'N/A'}</span></p>
+                    </div>
+                `;
+                
+                // Add special styling for the blockchain registration status
+                const style = document.createElement('style');
+                style.textContent = `
+                    .blockchain-registration-info {
+                        border: 2px solid #2ecc71;
+                        border-radius: 5px;
+                        padding: 0;
+                        margin-bottom: 20px;
+                        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+                    }
+                    
+                    .blockchain-registration-header {
+                        background-color: #2ecc71;
+                        color: white;
+                        padding: 10px 15px;
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                    }
+                    
+                    .blockchain-registration-header h3 {
+                        margin: 0;
+                        font-size: 18px;
+                    }
+                    
+                    .verified-badge {
+                        background-color: white;
+                        color: #2ecc71;
+                        padding: 5px 10px;
+                        border-radius: 20px;
+                        font-weight: bold;
+                        font-size: 14px;
+                    }
+                    
+                    .blockchain-registration-details {
+                        padding: 15px;
+                        background-color: #f8f9fa;
+                    }
+                    
+                    .blockchain-registration-details p {
+                        margin: 8px 0;
+                    }
+                    
+                    .tx-hash {
+                        font-family: monospace;
+                        background-color: #e9ecef;
+                        padding: 2px 5px;
+                        border-radius: 3px;
+                    }
+                `;
+                document.head.appendChild(style);
+                
+                // Insert at the top of the verification section
+                const verificationSection = document.querySelector('.blockchain-verification');
+                if (verificationSection) {
+                    verificationSection.insertBefore(registrationInfo, verificationSection.firstChild);
+                }
+                
+                // Check if there are local movement logs but no blockchain records
+                // This indicates movements that failed validation
+                const localLogCount = parseInt("{{ movement_logs|length }}");
+                if (localLogCount > 0 && (data.history.length === 0 || data.history.length < localLogCount)) {
+                    console.log(`Warning: ${localLogCount} local logs but only ${data.history.length} blockchain records`);
+                    
+                    // Create validation warning
+                    const validationWarning = document.createElement('div');
+                    validationWarning.className = 'blockchain-validation-warning';
+                    validationWarning.innerHTML = `
+                        <div class="alert alert-warning">
+                            <strong>Warning:</strong> Some movement records exist locally but were not recorded on the blockchain.
+                            This may be due to validation failures or suspicious movement patterns.
+                            <br>
+                            <small>Local records: ${localLogCount}, Blockchain records: ${data.history.length}</small>
+                        </div>
+                    `;
+                    
+                    // Insert after registration info
+                    registrationInfo.insertAdjacentElement('afterend', validationWarning);
+                    
+                    // Add some styling
+                    const style = document.createElement('style');
+                    style.textContent = `
+                        .blockchain-validation-warning {
+                            margin: 15px 0;
+                        }
+                    `;
+                    document.head.appendChild(style);
+                }
+            } else {
+                console.log('Chemical is not registered on blockchain');
+                
+                // Create and display not registered message
+                const registrationInfo = document.createElement('div');
+                registrationInfo.className = 'blockchain-registration-info not-registered';
+                registrationInfo.innerHTML = `
+                    <h4>Blockchain Registration</h4>
+                    <p><strong>Status:</strong> <span class="not-verified">Not Found ✗</span></p>
+                    <p>This chemical is not registered on the blockchain.</p>
+                `;
+                
+                // Insert at the top of the verification section
+                const verificationSection = document.querySelector('.blockchain-verification');
+                if (verificationSection) {
+                    verificationSection.insertBefore(registrationInfo, verificationSection.firstChild);
+                }
+            }
+            
+            // Handle movement history
+            if (data.history && data.history.length === 0) {
+                // No history records found
+                document.querySelectorAll('.blockchain-status').forEach((el, index) => {
+                    updateVerificationStatus(index + 1, false);
+                });
+                return;
+            }
+            
+            // Check if blockchain is enabled
+            if (!data.blockchain_enabled) {
+                document.querySelectorAll('.blockchain-status').forEach((el, index) => {
+                    const statusText = el.querySelector('.status-text');
+                    statusText.textContent = 'Blockchain Disabled';
+                    statusText.className = 'status-text failed';
+                });
+                return;
+            }
+            
+            // Update verification status for each movement
+            data.history.forEach((record, index) => {
+                updateVerificationStatus(index + 1, true, {
+                    tx_hash: record.tx_hash || 'N/A',
+                    block_number: record.block_number || 'N/A',
+                    timestamp: record.timestamp
+                });
+            });
+        } else {
+            // Update all statuses to show error
+            document.querySelectorAll('.blockchain-status').forEach((el, index) => {
+                const statusText = el.querySelector('.status-text');
+                statusText.textContent = 'Verification Failed';
+                statusText.className = 'status-text failed';
+            });
+        }
+    })
+    .catch(error => {
+        console.error('Error fetching blockchain verification:', error);
+        
+        // Update all statuses to show error
+        document.querySelectorAll('.blockchain-status').forEach((el, index) => {
+            const statusText = el.querySelector('.status-text');
+            statusText.textContent = 'Verification Failed';
+            statusText.className = 'status-text failed';
+        });
+    });
+</script>
+{% endblock %}

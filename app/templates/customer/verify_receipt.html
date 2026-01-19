@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block title %}Verify Chemical Receipt{% endblock %}
+
+{% block content %}
+<div class="content-container">
+  <div class="header-with-actions">
+    <h2>Verify Chemical Receipt</h2>
+    <div class="action-buttons">
+      <a href="{{ url_for('dashboard_bp.dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+  </div>
+  
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+      {% for category, message in messages %}
+      <div class="alert {{ category }}">{{ message }}</div>
+      {% endfor %}
+  {% endif %}
+  {% endwith %}
+  
+  <div class="form-container">
+    <form method="POST" action="{{ url_for('customer_bp.verify_receipt', order_id=order.id) }}">
+      {{ form.csrf_token }}
+      
+      <div class="form-section">
+        <h3>Order Information</h3>
+        
+        <div class="order-details">
+          <div class="info-row">
+            <div class="info-label">Order Number:</div>
+            <div class="info-value">{{ order.order_number }}</div>
+          </div>
+          
+          <div class="info-row">
+            <div class="info-label">Order Date:</div>
+            <div class="info-value">{{ order.order_date.strftime('%Y-%m-%d') }}</div>
+          </div>
+          
+          <div class="info-row">
+            <div class="info-label">Status:</div>
+            <div class="info-value">{{ order.status|title }}</div>
+          </div>
+          
+          {% if order.tracking_number %}
+          <div class="info-row">
+            <div class="info-label">Tracking Number:</div>
+            <div class="info-value">{{ order.tracking_number }}</div>
+          </div>
+          {% endif %}
+          
+          {% if order.carrier %}
+          <div class="info-row">
+            <div class="info-label">Carrier:</div>
+            <div class="info-value">{{ order.carrier }}</div>
+          </div>
+          {% endif %}
+        </div>
+        
+        <h4>Order Items</h4>
+        <div class="order-items">
+          {% for item in order.items %}
+          <div class="order-item-card">
+            <div class="item-header">{{ item.chemical_name }}</div>
+            <div class="item-details">
+              <div class="info-row">
+                <div class="info-label">Ordered Quantity:</div>
+                <div class="info-value">{{ item.quantity }} {{ item.unit }}</div>
+              </div>
+              
+              {% if item.chemical %}
+              <div class="info-row">
+                <div class="info-label">Batch Number:</div>
+                <div class="info-value">{{ item.chemical.batch_number }}</div>
+              </div>
+              {% endif %}
+              
+              <div class="form-group">
+                <label for="received_quantity_{{ item.id }}">Actual Received Quantity:</label>
+                <input type="number" name="received_quantity_{{ item.id }}" id="received_quantity_{{ item.id }}" 
+                       class="form-control" step="0.01" value="{{ item.quantity }}" required>
+                <small class="form-text text-muted">Enter the actual quantity received. If it differs from the ordered quantity, a discrepancy will be recorded.</small>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        
+        <div class="form-group">
+          <label for="receipt_notes">Receipt Notes:</label>
+          <textarea name="receipt_notes" id="receipt_notes" class="form-control" rows="3"></textarea>
+        </div>
+        
+        <div class="form-group checkbox-group">
+          <input type="checkbox" name="confirm_condition" id="confirm_condition" class="form-check-input" required>
+          <label for="confirm_condition" class="form-check-label">I confirm that the chemicals were received in good condition</label>
+        </div>
+        
+        <div class="form-actions">
+          <button type="submit" class="btn btn-success">Confirm Receipt</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+  .content-container {
+    max-width: 900px;
+    margin: 30px auto;
+    padding: 0 20px;
+  }
+  
+  .header-with-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  
+  .form-container {
+    background-color: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    overflow: hidden;
+    margin-bottom: 30px;
+  }
+  
+  .form-section {
+    padding: 25px;
+  }
+  
+  .form-section h3 {
+    margin-top: 0;
+    margin-bottom: 15px;
+    color: #2c3e50;
+  }
+  
+  .form-section h4 {
+    margin-top: 20px;
+    margin-bottom: 15px;
+    color: #2c3e50;
+  }
+  
+  .order-details {
+    background-color: #f8f9fa;
+    padding: 15px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+  }
+  
+  .order-items {
+    margin-bottom: 20px;
+  }
+  
+  .order-item-card {
+    background-color: #f8f9fa;
+    border-left: 4px solid #3498db;
+    padding: 15px;
+    margin-bottom: 15px;
+    border-radius: 4px;
+  }
+  
+  .item-header {
+    font-weight: bold;
+    font-size: 1.1rem;
+    margin-bottom: 10px;
+    color: #2c3e50;
+  }
+  
+  .item-details {
+    padding-left: 10px;
+  }
+  
+  .form-group {
+    margin-bottom: 20px;
+  }
+  
+  .form-control {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 16px;
+  }
+  
+  textarea.form-control {
+    resize: vertical;
+    min-height: 80px;
+  }
+  
+  .form-text {
+    color: #6c757d;
+    font-size: 0.85rem;
+    margin-top: 5px;
+  }
+  
+  .info-row {
+    display: flex;
+    margin-bottom: 10px;
+  }
+  
+  .info-label {
+    width: 150px;
+    font-weight: bold;
+    color: #6c757d;
+  }
+  
+  .info-value {
+    flex: 1;
+  }
+  
+  .checkbox-group {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  
+  .form-check-input {
+    margin-top: 3px;
+  }
+  
+  .form-actions {
+    margin-top: 20px;
+  }
+  
+  .btn {
+    display: inline-block;
+    padding: 10px 20px;
+    border-radius: 4px;
+    text-decoration: none;
+    font-weight: bold;
+    cursor: pointer;
+    border: none;
+  }
+  
+  .btn-secondary {
+    background-color: #6c757d;
+    color: white;
+  }
+  
+  .btn-success {
+    background-color: #28a745;
+    color: white;
+  }
+</style>
+{% endblock %}
