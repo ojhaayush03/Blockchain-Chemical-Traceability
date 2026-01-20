@@ -41,7 +41,7 @@
             <span class="status-text">Checking blockchain connection...</span>
         </div>
     </div>
-    
+
     <div id="registeredChemicals" class="registered-chemicals-list">
         <div class="loading">Loading registered chemicals...</div>
     </div>
@@ -86,22 +86,27 @@
         {% if current_user.role.name in ['DISTRIBUTOR', 'ADMIN'] %}
         <td>
             {% if chemical.latest_movement and chemical.latest_movement.validation_status %}
-                <span class="validation-status {{ chemical.latest_movement.validation_status }}">{{ chemical.latest_movement.validation_status }}</span>
+            <span class="validation-status {{ chemical.latest_movement.validation_status }}">{{
+                chemical.latest_movement.validation_status }}</span>
             {% else %}
-                <span class="validation-status">N/A</span>
+            <span class="validation-status">N/A</span>
             {% endif %}
         </td>
         {% endif %}
         <td>
             <div class="action-buttons">
-                <a href="{{ url_for('dashboard_bp.chemical_detail', chemical_id=chemical.id) }}" class="btn btn-primary btn-sm">View</a>
-                
-                {% if current_user.role.name == 'DISTRIBUTOR' and chemical.current_custodian_id == current_user.organization_id %}
+                <a href="{{ url_for('dashboard_bp.chemical_detail', chemical_id=chemical.id) }}"
+                    class="btn btn-primary btn-sm">View</a>
+
+                {% if current_user.role.name == 'DISTRIBUTOR' and chemical.current_custodian_id ==
+                current_user.organization_id %}
                 <a href="#" onclick="openMoveModal('{{ chemical.id }}')" class="btn btn-warning btn-sm">Move</a>
                 {% endif %}
-                
-                {% if current_user.role.name == 'CUSTOMER' and chemical.current_custodian_id == current_user.organization_id %}
-                <a href="#" onclick="openReceiptModal('{{ chemical.id }}')" class="btn btn-success btn-sm">Confirm Receipt</a>
+
+                {% if current_user.role.name == 'CUSTOMER' and chemical.current_custodian_id ==
+                current_user.organization_id %}
+                <a href="#" onclick="openReceiptModal('{{ chemical.id }}')" class="btn btn-success btn-sm">Confirm
+                    Receipt</a>
                 {% endif %}
             </div>
         </td>
@@ -114,7 +119,8 @@
 <div class="form-modal" id="chemicalFormModal">
     <div class="form-content">
         <h3>Register New Chemical</h3>
-        <form id="addChemicalForm" method="POST" action="{{ url_for('manufacturer_bp.register_chemical') }}" onsubmit="handleFormSubmit(event)">
+        <form id="addChemicalForm" method="POST" action="{{ url_for('manufacturer_bp.register_chemical') }}"
+            onsubmit="handleFormSubmit(event)">
             <label>Name</label>
             <input type="text" name="name" required>
             <label>RFID Tag</label>
@@ -149,69 +155,69 @@
 {% endif %}
 
 <script>
-function openChemicalForm() {
-    document.getElementById('chemicalFormModal').classList.add('active');
-}
-function closeChemicalForm() {
-    document.getElementById('chemicalFormModal').classList.remove('active');
-}
-
-async function handleFormSubmit(event) {
-    event.preventDefault();
-    const form = event.target;
-    const formData = new FormData(form);
-    
-    // Add organization context
-    formData.append('organization_id', '{{ current_user.organization_id }}');
-    formData.append('registered_by_id', '{{ current_user.id }}');
-    
-    console.log('Submitting chemical registration form');
-    
-    // Convert FormData to JSON
-    const data = {};
-    for (let [key, value] of formData.entries()) {
-        data[key] = value;
+    function openChemicalForm() {
+        document.getElementById('chemicalFormModal').classList.add('active');
     }
-    
-    console.log('Form data:', data);
-    
-    try {
-        console.log('Sending request to register chemical on blockchain');
-        const response = await fetch('{{ url_for("main.register_chemical") }}', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': '{{ csrf_token() }}' // Add CSRF token for security
-            },
-            body: JSON.stringify(data)
-        });
-        console.log('Response received:', response.status);
-        
-        const result = await response.json();
-        console.log('Full API response:', result);
-        
-        if (response.status === 201) {
-            // Show success message with blockchain details
-            console.log('Checking for blockchain details in response...');
-            
-            if (result.blockchain && result.blockchain.transaction_hash) {
-                console.log('Blockchain result found:', result.blockchain);
-                
-                const txHash = result.blockchain.transaction_hash || 'N/A';
-                console.log('Transaction hash:', txHash);
-                
-                const blockNumber = result.blockchain.block_number || 'N/A';
-                console.log('Block number:', blockNumber);
-                
-                const status = result.blockchain.status || 'Completed';
-                console.log('Status:', status);
-                
-                // Create a more prominent blockchain notification
-                const message = `Chemical registered successfully!`;
-                showNotification('success', message);
-                
-                // Add a separate blockchain confirmation notification
-                const blockchainMessage = `
+    function closeChemicalForm() {
+        document.getElementById('chemicalFormModal').classList.remove('active');
+    }
+
+    async function handleFormSubmit(event) {
+        event.preventDefault();
+        const form = event.target;
+        const formData = new FormData(form);
+
+        // Add organization context
+        formData.append('organization_id', '{{ current_user.organization_id }}');
+        formData.append('registered_by_id', '{{ current_user.id }}');
+
+        console.log('Submitting chemical registration form');
+
+        // Convert FormData to JSON
+        const data = {};
+        for (let [key, value] of formData.entries()) {
+            data[key] = value;
+        }
+
+        console.log('Form data:', data);
+
+        try {
+            console.log('Sending request to register chemical on blockchain');
+            const response = await fetch('{{ url_for("main.register_chemical") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token() }}' // Add CSRF token for security
+                },
+                body: JSON.stringify(data)
+            });
+            console.log('Response received:', response.status);
+
+            const result = await response.json();
+            console.log('Full API response:', result);
+
+            if (response.status === 201) {
+                // Show success message with blockchain details
+                console.log('Checking for blockchain details in response...');
+
+                if (result.blockchain && result.blockchain.transaction_hash) {
+                    console.log('Blockchain result found:', result.blockchain);
+
+                    const txHash = result.blockchain.transaction_hash || 'N/A';
+                    console.log('Transaction hash:', txHash);
+
+                    const blockNumber = result.blockchain.block_number || 'N/A';
+                    console.log('Block number:', blockNumber);
+
+                    const status = result.blockchain.status || 'Completed';
+                    console.log('Status:', status);
+
+                    // Create a more prominent blockchain notification
+                    const message = `Chemical registered successfully!`;
+                    showNotification('success', message);
+
+                    // Add a separate blockchain confirmation notification
+                    const blockchainMessage = `
                     <strong>BLOCKCHAIN REGISTRATION CONFIRMED</strong><br>
                     <div class="blockchain-details">
                         <p><strong>Chemical:</strong> ${data.name} (${data.rfid_tag})</p>
@@ -220,46 +226,46 @@ async function handleFormSubmit(event) {
                         <p><strong>Status:</strong> <span class="verified">REGISTERED ✓</span></p>
                     </div>
                 `;
-                showBlockchainNotification('blockchain-success', blockchainMessage);
-            } else {
-                console.log('No blockchain data found in the response');
-                const message = `Chemical registered successfully! (Blockchain registration pending...)`;
-                showNotification('warning', message);
-            }
-            
-            // Redirect to refresh the page
-            window.location.href = '{{ url_for("dashboard_bp.dashboard") }}';
-        } else {
-            showNotification('error', `Error: ${result.message || 'Failed to register chemical'}`);
-        }
-    } catch (error) {
-        showNotification('error', `Error: ${error.message}`);
-    }
-}
+                    showBlockchainNotification('blockchain-success', blockchainMessage);
+                } else {
+                    console.log('No blockchain data found in the response');
+                    const message = `Chemical registered successfully! (Blockchain registration pending...)`;
+                    showNotification('warning', message);
+                }
 
-function showBlockchainNotification(type, message) {
-    console.log('Showing blockchain notification');
-    
-    // Create a notification element with special styling for blockchain notifications
-    const notification = document.createElement('div');
-    notification.className = `notification blockchain-notification ${type}`;
-    notification.innerHTML = message;
-    
-    // Add close button
-    const closeButton = document.createElement('button');
-    closeButton.className = 'close-button';
-    closeButton.innerHTML = '&times;';
-    closeButton.onclick = function() {
-        notification.remove();
-    };
-    notification.appendChild(closeButton);
-    
-    // Add to document
-    document.body.appendChild(notification);
-    
-    // Add special styling
-    const style = document.createElement('style');
-    style.textContent = `
+                // Redirect to refresh the page
+                window.location.href = '{{ url_for("dashboard_bp.dashboard") }}';
+            } else {
+                showNotification('error', `Error: ${result.message || 'Failed to register chemical'}`);
+            }
+        } catch (error) {
+            showNotification('error', `Error: ${error.message}`);
+        }
+    }
+
+    function showBlockchainNotification(type, message) {
+        console.log('Showing blockchain notification');
+
+        // Create a notification element with special styling for blockchain notifications
+        const notification = document.createElement('div');
+        notification.className = `notification blockchain-notification ${type}`;
+        notification.innerHTML = message;
+
+        // Add close button
+        const closeButton = document.createElement('button');
+        closeButton.className = 'close-button';
+        closeButton.innerHTML = '&times;';
+        closeButton.onclick = function () {
+            notification.remove();
+        };
+        notification.appendChild(closeButton);
+
+        // Add to document
+        document.body.appendChild(notification);
+
+        // Add special styling
+        const style = document.createElement('style');
+        style.textContent = `
         .blockchain-notification {
             position: fixed;
             top: 20px;
@@ -301,86 +307,86 @@ function showBlockchainNotification(type, message) {
             to { transform: translateX(0); opacity: 1; }
         }
     `;
-    document.head.appendChild(style);
-    
-    // Don't auto-remove blockchain notifications - they're important
-    // Let the user close them manually
-}
+        document.head.appendChild(style);
 
-function showNotification(type, message) {
-    console.log('Showing notification:', type, message);
-    
-    // Create a notification element
-    const notification = document.createElement('div');
-    notification.className = `notification ${type}`;
-    
-    // Format message with line breaks
-    const formattedMessage = message.replace(/\n/g, '<br>');
-    notification.innerHTML = formattedMessage;
-    
-    // Add close button for blockchain notifications
-    if (message.includes('Blockchain Transaction Details')) {
-        console.log('Adding close button to blockchain notification');
-        notification.style.padding = '20px';
-        notification.style.maxWidth = '600px';
-        notification.style.fontSize = '16px';
-        notification.style.backgroundColor = '#f0f8ff'; // Light blue background
-        notification.style.border = '2px solid #4682b4'; // Steel blue border
-        
-        const closeBtn = document.createElement('button');
-        closeBtn.innerHTML = '×';
-        closeBtn.style.position = 'absolute';
-        closeBtn.style.right = '10px';
-        closeBtn.style.top = '10px';
-        closeBtn.style.background = 'none';
-        closeBtn.style.border = 'none';
-        closeBtn.style.fontSize = '20px';
-        closeBtn.style.cursor = 'pointer';
-        closeBtn.onclick = function() {
-            document.body.removeChild(notification);
-        };
-        
-        notification.appendChild(closeBtn);
-        
-        // For blockchain notifications, don't auto-hide
-        notification.style.position = 'fixed';
-        notification.style.top = '20px';
-        notification.style.right = '20px';
-        notification.style.zIndex = '10000';
+        // Don't auto-remove blockchain notifications - they're important
+        // Let the user close them manually
     }
-    
-    // Add to document body
-    document.body.appendChild(notification);
-    
-    // Show the notification
-    setTimeout(() => {
-        notification.className += ' show';
-    }, 100);
-    
-    // Only hide regular notifications automatically
-    if (!message.includes('Blockchain Transaction Details')) {
-        // Hide after 5 seconds
+
+    function showNotification(type, message) {
+        console.log('Showing notification:', type, message);
+
+        // Create a notification element
+        const notification = document.createElement('div');
+        notification.className = `notification ${type}`;
+
+        // Format message with line breaks
+        const formattedMessage = message.replace(/\n/g, '<br>');
+        notification.innerHTML = formattedMessage;
+
+        // Add close button for blockchain notifications
+        if (message.includes('Blockchain Transaction Details')) {
+            console.log('Adding close button to blockchain notification');
+            notification.style.padding = '20px';
+            notification.style.maxWidth = '600px';
+            notification.style.fontSize = '16px';
+            notification.style.backgroundColor = '#f0f8ff'; // Light blue background
+            notification.style.border = '2px solid #4682b4'; // Steel blue border
+
+            const closeBtn = document.createElement('button');
+            closeBtn.innerHTML = '×';
+            closeBtn.style.position = 'absolute';
+            closeBtn.style.right = '10px';
+            closeBtn.style.top = '10px';
+            closeBtn.style.background = 'none';
+            closeBtn.style.border = 'none';
+            closeBtn.style.fontSize = '20px';
+            closeBtn.style.cursor = 'pointer';
+            closeBtn.onclick = function () {
+                document.body.removeChild(notification);
+            };
+
+            notification.appendChild(closeBtn);
+
+            // For blockchain notifications, don't auto-hide
+            notification.style.position = 'fixed';
+            notification.style.top = '20px';
+            notification.style.right = '20px';
+            notification.style.zIndex = '10000';
+        }
+
+        // Add to document body
+        document.body.appendChild(notification);
+
+        // Show the notification
         setTimeout(() => {
-            notification.className = notification.className.replace(' show', '');
-            
-            // Remove from DOM after animation
-            setTimeout(() => {
-                if (document.body.contains(notification)) {
-                    document.body.removeChild(notification);
-                }
-            }, 500);
-        }, 5000);
-    }
-}
+            notification.className += ' show';
+        }, 100);
 
-// Function to fetch blockchain status
-function fetchBlockchainStatus() {
-    const connectionStatus = document.getElementById('connectionStatus');
-    const registeredChemicals = document.getElementById('registeredChemicals');
-    
-    // Add loading styles
-    const style = document.createElement('style');
-    style.textContent = `
+        // Only hide regular notifications automatically
+        if (!message.includes('Blockchain Transaction Details')) {
+            // Hide after 5 seconds
+            setTimeout(() => {
+                notification.className = notification.className.replace(' show', '');
+
+                // Remove from DOM after animation
+                setTimeout(() => {
+                    if (document.body.contains(notification)) {
+                        document.body.removeChild(notification);
+                    }
+                }, 500);
+            }, 5000);
+        }
+    }
+
+    // Function to fetch blockchain status
+    function fetchBlockchainStatus() {
+        const connectionStatus = document.getElementById('connectionStatus');
+        const registeredChemicals = document.getElementById('registeredChemicals');
+
+        // Add loading styles
+        const style = document.createElement('style');
+        style.textContent = `
         .blockchain-status-container {
             background-color: #f8f9fa;
             border-radius: 5px;
@@ -457,87 +463,87 @@ function fetchBlockchainStatus() {
             font-style: italic;
         }
     `;
-    document.head.appendChild(style);
-    
-    // Fetch blockchain status from server
-    fetch('/blockchain-status')
-        .then(response => response.json())
-        .then(data => {
-            console.log('Blockchain status:', data);
-            
-            // Update connection status
-            const statusDot = connectionStatus.querySelector('.status-dot');
-            const statusText = connectionStatus.querySelector('.status-text');
-            
-            if (data.connected) {
-                statusDot.classList.add('connected');
-                statusText.textContent = 'Connected to Blockchain';
-            } else {
-                statusDot.classList.add('disconnected');
-                statusText.textContent = 'Disconnected from Blockchain';
-            }
-            
-            // Update registered chemicals list
-            if (data.connected && data.registered_chemicals && data.registered_chemicals.length > 0) {
-                registeredChemicals.innerHTML = '<h4>Registered Chemicals</h4>';
-                
-                // Create a table for registered chemicals
-                const table = document.createElement('table');
-                table.className = 'table';
-                table.innerHTML = `
+        document.head.appendChild(style);
+
+        // Fetch blockchain status from server
+        fetch('/blockchain-status')
+            .then(response => response.json())
+            .then(data => {
+                console.log('Blockchain status:', data);
+
+                // Update connection status
+                const statusDot = connectionStatus.querySelector('.status-dot');
+                const statusText = connectionStatus.querySelector('.status-text');
+
+                if (data.connected) {
+                    statusDot.classList.add('connected');
+                    statusText.textContent = 'Connected to Blockchain';
+                } else {
+                    statusDot.classList.add('disconnected');
+                    statusText.textContent = 'Disconnected from Blockchain';
+                }
+
+                // Update registered chemicals list
+                if (data.connected && data.registered_chemicals && data.registered_chemicals.length > 0) {
+                    registeredChemicals.innerHTML = '<h4>Registered Chemicals</h4>';
+
+                    // Create a table for registered chemicals
+                    const table = document.createElement('table');
+                    table.className = 'table';
+                    table.innerHTML = `
                     <thead>
                         <tr>
                             <th>ID</th>
-                            <th>Name</th>
-                            <th>Manufacturer</th>
-                            <th>Status</th>
-                            <th>Actions</th>
+                            <th>Chemical Name</th>
+                            <th>Status.</th>
+                            <th>Quantity</th>
                         </tr>
                     </thead>
                     <tbody id="registeredChemicalsBody"></tbody>
                 `;
-                registeredChemicals.appendChild(table);
-                
-                const tbody = document.getElementById('registeredChemicalsBody');
-                
-                // Add each registered chemical to the table
-                data.registered_chemicals.forEach(chemical => {
-                    const row = document.createElement('tr');
-                    row.innerHTML = `
-                        <td>${chemical.rfid_tag}</td>
-                        <td>${chemical.name}</td>
-                        <td>${chemical.manufacturer}</td>
-                        <td><span class="blockchain-badge">REGISTERED ON BLOCKCHAIN</span></td>
-                        <td>
-                            <a href="/chemical/${chemical.rfid_tag}" class="btn btn-sm btn-primary">View Details</a>
-                        </td>
-                    `;
-                    tbody.appendChild(row);
-                });
-            } else if (data.connected) {
-                registeredChemicals.innerHTML = '<div class="no-chemicals">No chemicals registered on blockchain yet</div>';
-            } else {
-                registeredChemicals.innerHTML = '<div class="no-chemicals">Cannot fetch registered chemicals: Blockchain disconnected</div>';
-            }
-        })
-        .catch(error => {
-            console.error('Error fetching blockchain status:', error);
-            connectionStatus.querySelector('.status-dot').classList.add('disconnected');
-            connectionStatus.querySelector('.status-text').textContent = 'Error connecting to blockchain';
-            registeredChemicals.innerHTML = '<div class="no-chemicals">Error loading blockchain data</div>';
-        });
-}
+                    registeredChemicals.appendChild(table);
 
-// Call fetchBlockchainStatus when the page loads
-document.addEventListener('DOMContentLoaded', function() {
-    // Add event listener to chemical registration form
-    const chemicalForm = document.getElementById('chemicalForm');
-    if (chemicalForm) {
-        chemicalForm.addEventListener('submit', handleFormSubmit);
+                    const tbody = document.getElementById('registeredChemicalsBody');
+
+                    // Add each registered chemical to the table
+                    data.registered_chemicals.forEach(chemical => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                        <td>${chemical.rfid_tag}</td>
+                        <td><a href="/chemical/${chemical.id}">${chemical.name}</a></td>
+                        <td>
+                            <span class="badge bg-${chemical.current_location === 'Storage' ? 'success' : 'warning'}">
+                                ${chemical.current_location}
+                            </span>
+                        </td>
+                        <td>${chemical.quantity || 'N/A'}</td>
+                    `;
+                        tbody.appendChild(row);
+                    });
+                } else if (data.connected) {
+                    registeredChemicals.innerHTML = '<div class="no-chemicals">No chemicals registered on blockchain yet</div>';
+                } else {
+                    registeredChemicals.innerHTML = '<div class="no-chemicals">Cannot fetch registered chemicals: Blockchain disconnected</div>';
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching blockchain status:', error);
+                connectionStatus.querySelector('.status-dot').classList.add('disconnected');
+                connectionStatus.querySelector('.status-text').textContent = 'Error connecting to blockchain';
+                registeredChemicals.innerHTML = '<div class="no-chemicals">Error loading blockchain data</div>';
+            });
     }
-    
-    // Load blockchain status and registered chemicals
-    fetchBlockchainStatus();
-});
+
+    // Call fetchBlockchainStatus when the page loads
+    document.addEventListener('DOMContentLoaded', function () {
+        // Add event listener to chemical registration form
+        const chemicalForm = document.getElementById('chemicalForm');
+        if (chemicalForm) {
+            chemicalForm.addEventListener('submit', handleFormSubmit);
+        }
+
+        // Load blockchain status and registered chemicals
+        fetchBlockchainStatus();
+    });
 </script>
 {% endblock %}

@@ -80,13 +80,10 @@ def register_chemical():
             form = ChemicalRegistrationForm()
             
             if form.validate_on_submit():
-                # Use provided RFID tag or generate a new one
-                rfid_tag = form.rfid_tag.data if form.rfid_tag.data else f"RFID-{uuid.uuid4().hex[:12].upper()}"
-                
                 # Prepare data dictionary similar to dashboard
                 data = {
                     'name': form.name.data,
-                    'rfid_tag': rfid_tag,
+                    # Removed rfid_tag
                     'manufacturer': current_user.organization.name,
                     'quantity': form.quantity.data,
                     'unit': form.unit.data,
@@ -155,7 +152,7 @@ def register_chemical():
         # Create chemical in local database
         chemical = Chemical(
             name=data['name'],
-            rfid_tag=data['rfid_tag'],
+            # Removed rfid_tag
             current_location=data.get('current_location', 'Storage'),
             quantity=data.get('quantity'),
             unit=data.get('unit'),
@@ -196,6 +193,7 @@ def register_chemical():
         
         # Add to local database
         db.session.add(chemical)
+        db.session.flush()  # Ensure ID is generated
         
         # Create audit log
         audit_log = AuditLog(
@@ -204,7 +202,7 @@ def register_chemical():
             organization_id=current_user.organization_id,
             object_type='Chemical',
             object_id=chemical.id,
-            description=f"New chemical {chemical.name} registered with RFID {data['rfid_tag']}",
+            description=f"New chemical {chemical.name} registered",
             ip_address=request.remote_addr
         )
         db.session.add(audit_log)
@@ -216,12 +214,12 @@ def register_chemical():
                 # Get manufacturer name from the organization associated with the current user
                 manufacturer = current_user.organization.name if current_user.organization else "Unknown Manufacturer"
                 
-                logger.info(f"Attempting to register chemical {data['name']} with RFID {data['rfid_tag']} on blockchain")
+                logger.info(f"Attempting to register chemical {data['name']} with ID {chemical.id} on blockchain")
                 logger.info(f"Blockchain client type: {type(current_app.blockchain_client).__name__}")
                 logger.info(f"Blockchain client methods: {[m for m in dir(current_app.blockchain_client) if not m.startswith('_')]}")
                 
                 blockchain_result = current_app.blockchain_client.register_chemical(
-                    data['rfid_tag'],
+                    chemical.id,
                     data['name'],
                     manufacturer
                 )
@@ -252,7 +250,7 @@ def register_chemical():
             return jsonify(response), 201
         
         # For form submissions, redirect to dashboard with flash message
-        flash(f'Chemical {chemical.name} has been successfully registered with RFID tag {data["rfid_tag"]}.', 'success')
+        flash(f'Chemical {chemical.name} has been successfully registered.', 'success')
         return redirect(url_for('manufacturer_bp.dashboard'))
         
     except Exception as e:
@@ -299,7 +297,7 @@ def prepare_shipment(chemical_id):
             
             # Create movement log for the shipment
             movement = MovementLog(
-                tag_id=chemical.rfid_tag,
+                # Removed tag_id
                 chemical_id=chemical.id,
                 location='In Transit',
                 source_location='Storage',

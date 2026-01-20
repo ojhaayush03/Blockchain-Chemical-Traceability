@@ -10,10 +10,10 @@ import os  # Add os for environment variable access
 main = Blueprint('main', __name__)
 
 # Function to directly get blockchain history when using the original client
-def get_blockchain_history_direct(client, rfid_tag):
+def get_blockchain_history_direct(client, chemical_id):
     """Get the complete movement history for a chemical directly from blockchain"""
     try:
-        print(f"DEBUG: Getting movement history directly for RFID tag: {rfid_tag}")
+        print(f"DEBUG: Getting movement history directly for chemical ID: {chemical_id}")
         
         # Check connection before proceeding
         if not client.w3.is_connected():
@@ -25,8 +25,8 @@ def get_blockchain_history_direct(client, rfid_tag):
             }
         
         # Get count of movement records
-        print(f"DEBUG: Calling getMovementHistoryCount for {rfid_tag}")
-        count = client.contract.functions.getMovementHistoryCount(rfid_tag).call()
+        print(f"DEBUG: Calling getMovementHistoryCount for {chemical_id}")
+        count = client.contract.functions.getMovementHistoryCount(chemical_id).call()
         print(f"DEBUG: Found {count} movement records on blockchain")
         
         # Get all movement records
@@ -34,7 +34,7 @@ def get_blockchain_history_direct(client, rfid_tag):
         for i in range(count):
             print(f"DEBUG: Fetching movement record {i+1}/{count}")
             location, moved_by, purpose, status, timestamp = client.contract.functions.getMovementRecord(
-                rfid_tag, i
+                chemical_id, i
             ).call()
             
             print(f"DEBUG: Record {i+1}: location={location}, timestamp={timestamp}")
@@ -74,7 +74,7 @@ def validate_movement(data):
     Returns a dict with status ('verified', 'suspicious', 'pending') and reason.
     """
     try:
-        tag_id = data['tag_id']
+        chemical_id = data.get('chemical_id')
         location = data['location']
         moved_by = data.get('moved_by', '')
         purpose = data.get('purpose', '')
@@ -85,11 +85,11 @@ def validate_movement(data):
             'reason': None
         }
         
-        # Check 1: Verify that the tag_id exists
-        chemical = Chemical.query.filter_by(rfid_tag=tag_id).first()
+        # Check 1: Verify that the chemical_id exists
+        chemical = Chemical.query.get(chemical_id)
         if not chemical:
             result['status'] = 'suspicious'
-            result['reason'] = 'Chemical with this RFID tag does not exist'
+            result['reason'] = 'Chemical with this ID does not exist'
             print(f"Validation failed: {result['reason']}")
             return result
         
@@ -110,7 +110,7 @@ def validate_movement(data):
         # Check 4: Timing validation - check for impossible movement sequences
         # Get the most recent movement log for this chemical
         latest_log = MovementLog.query.filter_by(
-            tag_id=tag_id
+            chemical_id=chemical_id
         ).order_by(MovementLog.timestamp.desc()).first()
         
         if latest_log:
@@ -185,7 +185,7 @@ def register_chemical():
     # Create chemical in local database
     new_chemical = Chemical(
         name=data['name'],
-        rfid_tag=data['rfid_tag'],
+        # rfid_tag removed
         current_location=data.get('current_location', 'Storage'),
         quantity=data.get('quantity'),
         unit=data.get('unit'),
@@ -210,14 +210,14 @@ def register_chemical():
     blockchain_result = None
     print(f"DEBUG: Blockchain client available: {current_app.blockchain_client is not None}")
     if current_app.blockchain_client:
-        print(f"DEBUG: Attempting to register chemical on blockchain: {data['rfid_tag']} - {data['name']}")
+        print(f"DEBUG: Attempting to register chemical on blockchain: {new_chemical.id} - {data['name']}")
         try:
             # Get manufacturer name from the organization associated with the current user
             manufacturer = current_user.organization.name if current_user.organization else "Unknown Manufacturer"
             print(f"DEBUG: Using manufacturer: {manufacturer}")
             
             blockchain_result = current_app.blockchain_client.register_chemical(
-                data['rfid_tag'],
+                new_chemical.id,
                 data['name'],
                 manufacturer
             )
@@ -248,20 +248,20 @@ def log_event():
             data = request.form.to_dict()
         
         # Validate required fields
-        if 'tag_id' not in data or 'location' not in data:
-            return jsonify({'error': 'Missing required fields: tag_id and location are required'}), 400
+        if 'chemical_id' not in data or 'location' not in data:
+            return jsonify({'error': 'Missing required fields: chemical_id and location are required'}), 400
         
         # First, validate the movement log for suspicious/false entries
         validation_result = validate_movement(data)
         
         # Find the chemical to get its ID
-        chemical = Chemical.query.filter_by(rfid_tag=data['tag_id']).first()
+        chemical = Chemical.query.get(data['chemical_id'])
         if not chemical:
-            return jsonify({'error': f"No chemical found with RFID tag {data['tag_id']}"}), 400
+            return jsonify({'error': f"No chemical found with ID {data['chemical_id']}"}), 400
             
         # Create new movement log with all required fields and validation status
         new_log = MovementLog(
-            tag_id=data['tag_id'],
+            # tag_id removed
             location=data['location'],
             timestamp=datetime.utcnow(),
             purpose=data.get('purpose'),
@@ -276,7 +276,7 @@ def log_event():
         )
         
         # Update the chemical's current location only if movement is not suspicious
-        chemical = Chemical.query.filter_by(rfid_tag=data['tag_id']).first()
+        chemical = Chemical.query.get(data['chemical_id'])
         
         if chemical:
             if validation_result['status'] != 'suspicious':
@@ -286,7 +286,7 @@ def log_event():
                 print("Warning: Chemical location NOT updated due to suspicious movement")
         else:
             # Log a warning but don't fail if chemical not found
-            print(f"Warning: No chemical found with RFID tag {data['tag_id']}")
+            print(f"Warning: No chemical found with ID {data['chemical_id']}")
         
         db.session.add(new_log)
         db.session.commit()
@@ -304,7 +304,7 @@ def log_event():
         elif hasattr(current_app, 'blockchain_client') and current_app.blockchain_client:
             try:
                 blockchain_result = current_app.blockchain_client.record_movement(
-                    data['tag_id'],
+                    int(data['chemical_id']),
                     data['location'],
                     data.get('moved_by', ''),
                     data.get('purpose', ''),
@@ -359,9 +359,9 @@ def log_event():
         else:
             return f"Error logging event: {error_msg}", 500
 
-@main.route('/chemical-history/<tag_id>', methods=['GET'])
-def chemical_history(tag_id):
-    logs = MovementLog.query.filter_by(tag_id=tag_id).order_by(MovementLog.timestamp.desc()).all()
+@main.route('/chemical-history/<int:chemical_id>', methods=['GET'])
+def chemical_history(chemical_id):
+    logs = MovementLog.query.filter_by(chemical_id=chemical_id).order_by(MovementLog.timestamp.desc()).all()
     history = [{
         'location': log.location,
         'timestamp': log.timestamp.isoformat(),
@@ -448,19 +448,19 @@ def blockchain_status():
             for chemical in chemicals:
                 try:
                     # Check if this chemical is registered on the blockchain
-                    registration_result = current_app.blockchain_client.get_chemical_registration(chemical.rfid_tag)
+                    registration_result = current_app.blockchain_client.get_chemical_registration(chemical.id)
                     
                     if registration_result.get('success') and registration_result.get('registered'):
                         registered_chemicals.append({
                             'id': chemical.id,
-                            'rfid_tag': chemical.rfid_tag,
+                            # rfid_tag removed
                             'name': chemical.name,
                             'manufacturer': chemical.manufacturer_org.name if chemical.manufacturer_org else 'Unknown',
                             'blockchain_status': 'REGISTERED',
                             'movement_count': registration_result.get('movement_count', 0)
                         })
                 except Exception as check_error:
-                    print(f"DEBUG: Error checking registration for {chemical.rfid_tag}: {str(check_error)}")
+                    print(f"DEBUG: Error checking registration for {chemical.id}: {str(check_error)}")
         
         return jsonify({
             'status': 'enabled',
@@ -479,14 +479,14 @@ def blockchain_status():
             'connected': False
         }), 500
 
-@main.route('/blockchain-verification/<tag_id>', methods=['GET'])
-def blockchain_verification(tag_id):
+@main.route('/blockchain-verification/<int:chemical_id>', methods=['GET'])
+def blockchain_verification(chemical_id):
     """Get blockchain verification status for a chemical's movement history"""
     try:
-        print(f"DEBUG: Blockchain verification requested for tag_id: {tag_id}")
+        print(f"DEBUG: Blockchain verification requested for chemical_id: {chemical_id}")
         
         # Get local history first - this will always work
-        local_logs = MovementLog.query.filter_by(tag_id=tag_id).order_by(MovementLog.timestamp).all()
+        local_logs = MovementLog.query.filter_by(chemical_id=chemical_id).order_by(MovementLog.timestamp).all()
         print(f"DEBUG: Found {len(local_logs)} local movement logs")
         
         local_history = [{
@@ -566,43 +566,14 @@ def blockchain_verification(tag_id):
                             raise ConnectionError("Connection lost and no reconnect method available")
                     
                     # First check if the chemical is registered on the blockchain
-                    print(f"DEBUG: Checking if chemical {tag_id} is registered on blockchain")
-                    chemical_registration = current_app.blockchain_client.get_chemical_registration(tag_id)
+                    print(f"DEBUG: Checking if chemical {chemical_id} is registered on blockchain")
+                    chemical_registration = current_app.blockchain_client.get_chemical_registration(chemical_id)
                     print(f"DEBUG: Chemical registration result: {chemical_registration}")
                     
-                    # Get count of movement records
-                    print(f"DEBUG: Calling getMovementHistoryCount for {tag_id}")
-                    count = current_app.blockchain_client.contract.functions.getMovementHistoryCount(tag_id).call()
-                    print(f"DEBUG: Found {count} movement records on blockchain")
-                    
-                    # Get all movement records
-                    blockchain_history = []
-                    for i in range(count):
-                        print(f"DEBUG: Fetching movement record {i+1}/{count}")
-                        try:
-                            # Try with 6 values first (as per the contract definition)
-                            location, sourceLocation, purpose, status, validationStatus, timestamp = current_app.blockchain_client.contract.functions.getMovementRecord(
-                                tag_id, i
-                            ).call()
-                        except ValueError:
-                            # If that fails, try with 5 values (older contract version or different implementation)
-                            print("DEBUG: Falling back to 5-value unpacking")
-                            location, sourceLocation, purpose, status, timestamp = current_app.blockchain_client.contract.functions.getMovementRecord(
-                                tag_id, i
-                            ).call()
-                            validationStatus = 'verified'  # Default value if not provided by contract
-                        
-                        print(f"DEBUG: Record {i+1}: location={location}, timestamp={timestamp}")
-                        
-                        blockchain_history.append({
-                            'location': location,
-                            'source_location': sourceLocation,
-                            'purpose': purpose,
-                            'status': status,
-                            'validation_status': validationStatus,
-                            'timestamp': timestamp,
-                            'blockchain_verified': True
-                        })
+                # Only check registration, skip history verification as requested
+                print(f"DEBUG: Skipping movement history verification as requested")
+                blockchain_history = []  # Empty history since we're skipping verificaiton
+
                     
                     # Even if there are no movement records, consider this a success as long as we could query the blockchain
                     message = ''
@@ -723,7 +694,7 @@ def blockchain_verification(tag_id):
         
         # Try to get local history even if there was an error
         try:
-            local_logs = MovementLog.query.filter_by(tag_id=tag_id).order_by(MovementLog.timestamp).all()
+            local_logs = MovementLog.query.filter_by(chemical_id=chemical_id).order_by(MovementLog.timestamp).all()
             local_history = [{
                 'location': log.location,
                 'moved_by': log.moved_by if log.moved_by else '',

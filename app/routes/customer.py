@@ -421,7 +421,7 @@ def verify_receipt(order_id):
                     source_org_id = 1
                 
                 movement = MovementLog(
-                    tag_id=chemical.rfid_tag,
+                    # Removed tag_id
                     chemical_id=chemical.id,
                     location='Customer Storage',
                     source_location='In Transit',
@@ -517,10 +517,10 @@ def confirm_receipt(movement_id):
         movement.quantity_confirmed = form.confirm_quantity.data
         movement.condition_confirmed = form.confirm_condition.data
         
-        # Verify the RFID tag matches
+        # Verify the chemical ID matches
         chemical = Chemical.query.filter_by(id=movement.chemical_id).first()
-        if not chemical or (form.rfid_tag.data and movement.tag_id != form.rfid_tag.data):
-            flash('RFID tag does not match the movement record.', 'error')
+        if not chemical:
+            flash('Chemical mismatch.', 'error')
             return render_template('customer/verify_receipt.html', form=form)
         
         # Get the actual received quantity from the form

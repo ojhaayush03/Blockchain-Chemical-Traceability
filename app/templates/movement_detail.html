@@ -10,7 +10,9 @@
                 <ol class="breadcrumb">
                     <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
                     {% if chemical %}
-                    <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.chemical_detail', chemical_id=chemical.id) }}">{{ chemical.name }}</a></li>
+                    <li class="breadcrumb-item"><a
+                            href="{{ url_for('dashboard_bp.chemical_detail', chemical_id=chemical.id) }}">{{
+                            chemical.name }}</a></li>
                     {% endif %}
                     <li class="breadcrumb-item active">Movement Details</li>
                 </ol>
@@ -34,7 +36,8 @@
                         <tr>
                             <th>Status:</th>
                             <td>
-                                <span class="badge {% if movement.status == 'in_transit' %}bg-warning{% elif movement.status == 'delivered' %}bg-success{% else %}bg-secondary{% endif %}">
+                                <span
+                                    class="badge {% if movement.status == 'in_transit' %}bg-warning{% elif movement.status == 'delivered' %}bg-success{% else %}bg-secondary{% endif %}">
                                     {{ movement.status|title|replace('_', ' ') }}
                                 </span>
                             </td>
@@ -110,10 +113,7 @@
                             <th>Name:</th>
                             <td>{{ chemical.name }}</td>
                         </tr>
-                        <tr>
-                            <th>RFID Tag:</th>
-                            <td>{{ chemical.rfid_tag }}</td>
-                        </tr>
+
                         <tr>
                             <th>Batch Number:</th>
                             <td>{{ chemical.batch_number }}</td>
@@ -186,7 +186,8 @@
     <div class="mt-4">
         <a href="{{ url_for('dashboard_bp.dashboard') }}" class="btn btn-primary">Back to Dashboard</a>
         {% if chemical %}
-        <a href="{{ url_for('dashboard_bp.chemical_detail', chemical_id=chemical.id) }}" class="btn btn-secondary">Back to Chemical Details</a>
+        <a href="{{ url_for('dashboard_bp.chemical_detail', chemical_id=chemical.id) }}" class="btn btn-secondary">Back
+            to Chemical Details</a>
         {% endif %}
     </div>
 </div>

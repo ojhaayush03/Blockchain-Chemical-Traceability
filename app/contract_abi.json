@@ -2,9 +2,9 @@
   {
     "inputs": [
       {
-        "internalType": "string",
-        "name": "_rfidTag",
-        "type": "string"
+        "internalType": "uint256",
+        "name": "_chemicalId",
+        "type": "uint256"
       }
     ],
     "name": "getMovementHistoryCount",
@@ -21,9 +21,9 @@
   {
     "inputs": [
       {
-        "internalType": "string",
-        "name": "_rfidTag",
-        "type": "string"
+        "internalType": "uint256",
+        "name": "_chemicalId",
+        "type": "uint256"
       },
       {
         "internalType": "uint256",
@@ -40,7 +40,7 @@
       },
       {
         "internalType": "string",
-        "name": "movedBy",
+        "name": "sourceLocation",
         "type": "string"
       },
       {
@@ -51,6 +51,11 @@
       {
         "internalType": "string",
         "name": "status",
+        "type": "string"
+      },
+      {
+        "internalType": "string",
+        "name": "validationStatus",
         "type": "string"
       },
       {
@@ -65,9 +70,9 @@
   {
     "inputs": [
       {
-        "internalType": "string",
-        "name": "_rfidTag",
-        "type": "string"
+        "internalType": "uint256",
+        "name": "_chemicalId",
+        "type": "uint256"
       },
       {
         "internalType": "string",
@@ -98,9 +103,9 @@
   {
     "inputs": [
       {
-        "internalType": "string",
-        "name": "_rfidTag",
-        "type": "string"
+        "internalType": "uint256",
+        "name": "_chemicalId",
+        "type": "uint256"
       },
       {
         "internalType": "string",
@@ -123,9 +128,9 @@
     "inputs": [
       {
         "indexed": false,
-        "internalType": "string",
-        "name": "rfidTag",
-        "type": "string"
+        "internalType": "uint256",
+        "name": "chemicalId",
+        "type": "uint256"
       },
       {
         "indexed": false,
@@ -138,6 +143,12 @@
         "internalType": "uint256",
         "name": "timestamp",
         "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "manufacturerOrgId",
+        "type": "uint256"
       }
     ],
     "name": "ChemicalRegistered",
@@ -148,9 +159,9 @@
     "inputs": [
       {
         "indexed": false,
-        "internalType": "string",
-        "name": "rfidTag",
-        "type": "string"
+        "internalType": "uint256",
+        "name": "chemicalId",
+        "type": "uint256"
       },
       {
         "indexed": false,
@@ -163,6 +174,12 @@
         "internalType": "uint256",
         "name": "timestamp",
         "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "string",
+        "name": "validationStatus",
+        "type": "string"
       }
     ],
     "name": "MovementRecorded",
@@ -171,9 +188,9 @@
   {
     "inputs": [
       {
-        "internalType": "string",
+        "internalType": "uint256",
         "name": "",
-        "type": "string"
+        "type": "uint256"
       }
     ],
     "name": "chemicals",
@@ -184,14 +201,24 @@
         "type": "string"
       },
       {
-        "internalType": "string",
-        "name": "rfidTag",
-        "type": "string"
+        "internalType": "uint256",
+        "name": "chemicalId",
+        "type": "uint256"
       },
       {
-        "internalType": "string",
-        "name": "manufacturer",
-        "type": "string"
+        "internalType": "uint256",
+        "name": "manufacturerOrgId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "registeredByUserId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "currentCustodianId",
+        "type": "uint256"
       },
       {
         "internalType": "uint256",
@@ -201,6 +228,11 @@
       {
         "internalType": "bool",
         "name": "isRegistered",
+        "type": "bool"
+      },
+      {
+        "internalType": "bool",
+        "name": "isActive",
         "type": "bool"
       }
     ],

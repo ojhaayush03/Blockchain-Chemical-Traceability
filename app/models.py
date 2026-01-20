@@ -81,26 +81,11 @@ class User(UserMixin, db.Model):
             return self.organization and self.organization.can_receive and self.role == RoleType.CUSTOMER
         return False
 
-# RFID Device model for hardware integration
-class RFIDDevice(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    device_id = db.Column(db.String(100), unique=True, nullable=False)
-    name = db.Column(db.String(100), nullable=False)
-    location = db.Column(db.String(200), nullable=False)
-    active = db.Column(db.Boolean, default=True)
-    last_seen = db.Column(db.DateTime, nullable=True)
-    
-    # Foreign key to organization that owns this device
-    organization_id = db.Column(db.Integer, db.ForeignKey('organization.id'), nullable=False)
-    registered_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
-    
-    def __repr__(self):
-        return f"<RFIDDevice {self.device_id}>"
 
 class Chemical(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(80), nullable=False)
-    rfid_tag = db.Column(db.String(120), unique=True, nullable=False)
+    # Removed rfid_tag
     quantity = db.Column(db.Float, nullable=True)
     unit = db.Column(db.String(20), nullable=True)
     expiry_date = db.Column(db.Date, nullable=True)
@@ -127,11 +112,11 @@ class Chemical(db.Model):
     current_custodian = db.relationship('Organization', foreign_keys=[current_custodian_org_id], backref='possessed_chemicals')
     
     def __repr__(self):
-        return f"<Chemical {self.name} ({self.rfid_tag})>"
+        return f"<Chemical {self.name}>"
 
 class MovementLog(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    tag_id = db.Column(db.String(120), nullable=False)
+    # Removed tag_id
     location = db.Column(db.String(120), nullable=False)
     timestamp = db.Column(db.DateTime, nullable=False)
     purpose = db.Column(db.String(200), nullable=True)
@@ -144,8 +129,7 @@ class MovementLog(db.Model):
     source_location = db.Column(db.String(120), nullable=True)  # Where the chemical was moved from
     quantity_moved = db.Column(db.Float, nullable=True)  # How much was moved (if partial)
     
-    # Hardware integration fields
-    rfid_device_id = db.Column(db.Integer, db.ForeignKey('rfid_device.id'), nullable=True)  # If logged via hardware
+    # Hardware integration fields removed (rfid_device_id)
     
     # Foreign keys for relationships
     moved_by_user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
@@ -158,10 +142,8 @@ class MovementLog(db.Model):
     source_org = db.relationship('Organization', foreign_keys=[source_org_id], backref='outgoing_movements')
     destination_org = db.relationship('Organization', foreign_keys=[destination_org_id], backref='incoming_movements')
     chemical = db.relationship('Chemical', backref='movement_logs')
-    rfid_device = db.relationship('RFIDDevice', backref='movement_logs')
-    
     def __repr__(self):
-        return f"<MovementLog {self.id} for {self.tag_id} @ {self.timestamp.strftime('%Y-%m-%d %H:%M')}>"
+        return f"<MovementLog {self.id} for Chemical ID {self.chemical_id} @ {self.timestamp.strftime('%Y-%m-%d %H:%M')}>"
     
     # Method to check if this movement is authorized based on RBAC
     def is_authorized(self):
@@ -311,7 +293,7 @@ class BlockchainAnomaly(db.Model):
     resolved_by = db.relationship('User', backref='resolved_anomalies')
     
     def __repr__(self):
-        return f"<BlockchainAnomaly {self.id}: {self.anomaly_type} for {self.chemical.rfid_tag}>"
+        return f"<BlockchainAnomaly {self.id}: {self.anomaly_type} for Chemical ID {self.chemical.id}>"
 
 
 # Function to create admin user and system organization

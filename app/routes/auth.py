@@ -21,7 +21,7 @@ class RegistrationForm(FlaskForm):
     last_name = StringField('Last Name', validators=[DataRequired()])
     password = PasswordField('Password', validators=[DataRequired()])
     confirm_password = PasswordField('Confirm Password', validators=[DataRequired(), EqualTo('password')])
-    organization = SelectField('Organization', coerce=int)
+    # organization field removed as it is determined by email domain and not used in template
     role = SelectField('Role', choices=[
         (RoleType.MANUFACTURER.name, 'Manufacturer'),
         (RoleType.DISTRIBUTOR.name, 'Distributor'),
@@ -133,6 +133,9 @@ def register():
         return redirect(url_for('dashboard_bp.dashboard'))
     
     form = RegistrationForm()
+    
+    # Removed manual population of organization choices as the field was removed
+    
     if form.validate_on_submit():
         # Extract domain from email
         email = form.email.data

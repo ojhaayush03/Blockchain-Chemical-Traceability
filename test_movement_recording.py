@@ -56,9 +56,9 @@ try:
         contract = w3.eth.contract(address=contract_address, abi=contract_abi)
         print(f"Contract loaded at {contract_address}")
         
-        # Test RFID tag
-        test_tag = "TEST-TAG-" + str(int(time.time()))
-        print(f"Using test RFID tag: {test_tag}")
+        # Test Chemical ID (random integer)
+        test_chemical_id = int(time.time())
+        print(f"Using test Chemical ID: {test_chemical_id}")
         
         # First register the chemical
         try:
@@ -70,7 +70,7 @@ try:
             
             # Build transaction
             tx = contract.functions.registerChemical(
-                test_tag, 
+                test_chemical_id, 
                 "Test Chemical", 
                 "Test Manufacturer"
             ).build_transaction({
@@ -104,7 +104,7 @@ try:
             
             # Build transaction
             tx = contract.functions.recordMovement(
-                test_tag,
+                test_chemical_id,
                 "Test Location",
                 "Test User",
                 "Test Purpose",
@@ -133,14 +133,14 @@ try:
             
             # Verify movement history
             print("\nSTEP 3: Verifying movement history...")
-            count = contract.functions.getMovementHistoryCount(test_tag).call()
+            count = contract.functions.getMovementHistoryCount(test_chemical_id).call()
             print(f"Movement history count: {count}")
             
             if count > 0:
                 print("\nMovement history:")
                 for i in range(count):
                     location, moved_by, purpose, status, timestamp = contract.functions.getMovementRecord(
-                        test_tag, i
+                        test_chemical_id, i
                     ).call()
                     
                     print(f"Record {i+1}:")

@@ -3,180 +3,171 @@
 {% block title %}Manufacturer Dashboard{% endblock %}
 
 {% block content %}
-<div class="dashboard-container">
-  <div class="dashboard-header">
-    <h1>Manufacturer Dashboard</h1>
-    <p>Welcome, {{ current_user.first_name }} {{ current_user.last_name }}</p>
-    <div class="dashboard-actions">
+<div class="container">
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1>Manufacturer Dashboard</h1>
+      <p class="text-secondary mb-0">Welcome, {{ current_user.first_name }} {{ current_user.last_name }}</p>
+    </div>
+    <div>
       <a href="{{ url_for('manufacturer_bp.register_chemical') }}" class="btn btn-primary">
-        <i class="fas fa-plus-circle"></i> Register New Chemical
+        <i class="fas fa-plus-circle mr-2"></i>Register Chemical
       </a>
     </div>
   </div>
 
-  <div class="dashboard-stats">
+  <!-- Stats Grid -->
+  <div class="stats-grid">
     <div class="stat-card">
-      <div class="stat-icon">
-        <i class="fas fa-flask"></i>
-      </div>
-      <div class="stat-content">
-        <h3>{{ stats.total_chemicals }}</h3>
-        <p>Total Chemicals</p>
-      </div>
+      <div class="label">Total Chemicals</div>
+      <div class="value">{{ stats.total_chemicals }}</div>
     </div>
     <div class="stat-card">
-      <div class="stat-icon">
-        <i class="fas fa-truck-loading"></i>
-      </div>
-      <div class="stat-content">
-        <h3>{{ stats.pending_shipments }}</h3>
-        <p>Pending Shipments</p>
-      </div>
+      <div class="label">Pending Shipments</div>
+      <div class="value">{{ stats.pending_shipments }}</div>
     </div>
     <div class="stat-card">
-      <div class="stat-icon">
-        <i class="fas fa-check-circle"></i>
-      </div>
-      <div class="stat-content">
-        <h3>{{ stats.shipped_chemicals }}</h3>
-        <p>Shipped Chemicals</p>
-      </div>
+      <div class="label">Shipped Chemicals</div>
+      <div class="value">{{ stats.shipped_chemicals }}</div>
     </div>
     <div class="stat-card">
-      <div class="stat-icon">
-        <i class="fas fa-industry"></i>
-      </div>
-      <div class="stat-content">
-        <h3>{{ stats.active_batches }}</h3>
-        <p>Active Batches</p>
-      </div>
+      <div class="label">Active Batches</div>
+      <div class="value">{{ stats.active_batches }}</div>
     </div>
   </div>
 
-  <div class="dashboard-content">
-    <div class="content-section">
-      <div class="section-header">
-        <h2>My Registered Chemicals</h2>
-        <div class="section-actions">
-          <div class="filter-group">
-            <label for="chemicalFilter">Filter by:</label>
-            <select id="chemicalFilter" class="form-control">
-              <option value="all">All Chemicals</option>
+  <!-- Main Content Grid -->
+  <div class="row">
+    <!-- Chemicals Section -->
+    <div class="col-lg-12 mb-4">
+      <div class="card">
+        <div class="card-header">
+          <h2>Registered Chemicals</h2>
+          <div style="width: 200px;">
+            <select id="chemicalFilter" class="form-control form-control-sm">
+              <option value="all">All Statuses</option>
               <option value="in_stock">In Stock</option>
               <option value="shipped">Shipped</option>
               <option value="delivered">Delivered</option>
             </select>
           </div>
         </div>
-      </div>
 
-      <div class="chemical-list">
-        {% if chemicals %}
-          {% for chemical in chemicals %}
-          <div class="chemical-card" data-status="{{ chemical.current_location }}">
-            <div class="chemical-header">
-              <div class="chemical-title">
-                <h3>{{ chemical.name }}</h3>
-                <span class="chemical-status">{{ chemical.current_location }}</span>
-              </div>
-              <div class="chemical-meta">
-                <p>CAS: {{ chemical.cas_number }}</p>
-                <p>Batch: {{ chemical.batch_number }}</p>
-              </div>
-            </div>
-            
-            <div class="chemical-summary">
-              <p><strong>Quantity:</strong> {{ chemical.quantity }} {{ chemical.unit }}</p>
-              <p><strong>Registered:</strong> {{ chemical.created_at.strftime('%Y-%m-%d') }}</p>
-              {% if chemical.expiry_date %}
-              <p><strong>Expires:</strong> {{ chemical.expiry_date.strftime('%Y-%m-%d') }}</p>
+        <div class="table-responsive">
+          <table class="table" id="chemicalTable">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Batch / CAS</th>
+                <th>Quantity</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if chemicals %}
+              {% for chemical in chemicals %}
+              <tr class="chemical-row" data-status="{{ chemical.current_location }}">
+                <td>
+                  <div class="font-weight-bold">{{ chemical.name }}</div>
+                  <small class="text-muted">ID: {{ chemical.id }}</small>
+                </td>
+                <td>
+                  <div>{{ chemical.batch_number }}</div>
+                  <small class="text-muted">{{ chemical.cas_number }}</small>
+                </td>
+                <td>{{ chemical.quantity }} {{ chemical.unit }}</td>
+                <td>
+                  <span class="badge badge-info">{{ chemical.current_location }}</span>
+                </td>
+                <td>
+                  <a href="{{ url_for('dashboard_bp.chemical_detail', chemical_id=chemical.id) }}"
+                    class="btn btn-sm btn-secondary">View</a>
+                  {% if chemical.current_location == 'Storage' %}
+                  <a href="{{ url_for('manufacturer_bp.prepare_shipment', chemical_id=chemical.id) }}"
+                    class="btn btn-sm btn-primary">Ship</a>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+              {% else %}
+              <tr>
+                <td colspan="5" class="text-center py-4 text-muted">No chemicals registered yet.</td>
+              </tr>
               {% endif %}
-            </div>
-            
-            <div class="chemical-actions">
-              <a href="{{ url_for('dashboard_bp.chemical_detail', chemical_id=chemical.id) }}" class="btn btn-outline-primary">View Details</a>
-              {% if chemical.current_location == 'Storage' %}
-              <a href="{{ url_for('manufacturer_bp.prepare_shipment', chemical_id=chemical.id) }}" class="btn btn-outline-secondary">Prepare Shipment</a>
-              {% endif %}
-            </div>
-          </div>
-          {% endfor %}
-        {% else %}
-          <div class="empty-state">
-            <div class="empty-icon">
-              <i class="fas fa-flask"></i>
-            </div>
-            <h3>No Chemicals Registered</h3>
-            <p>You haven't registered any chemicals yet. Click the button below to register your first chemical.</p>
-            <a href="{{ url_for('manufacturer_bp.register_chemical') }}" class="btn btn-primary">Register New Chemical</a>
-          </div>
-        {% endif %}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
-    <div class="content-section">
-      <div class="section-header">
-        <h2>Recent Shipments</h2>
-      </div>
-
-      <div class="shipment-list">
-        {% if shipments %}
-          {% for shipment in shipments %}
-          <div class="shipment-card">
-            <div class="shipment-header">
-              <h3>{{ shipment.chemical.name }}</h3>
-              <span class="shipment-date">{{ shipment.timestamp.strftime('%Y-%m-%d') }}</span>
-            </div>
-            <div class="shipment-details">
-              <p><strong>Destination:</strong> {{ shipment.destination_org.name }}</p>
-              <p><strong>Status:</strong> 
-                <span class="badge bg-{{ 'success' if shipment.status == 'delivered' else 'warning' }}">
-                  {{ shipment.status|title }}
-                </span>
-              </p>
-              <p><strong>Tracking:</strong> {{ shipment.tracking_number or 'N/A' }}</p>
-            </div>
-            <div class="shipment-actions">
-              <a href="{{ url_for('manufacturer_bp.view_shipment', shipment_id=shipment.id) }}" class="btn btn-sm btn-outline-primary">View Details</a>
-            </div>
-          </div>
-          {% endfor %}
-        {% else %}
-          <div class="empty-state">
-            <div class="empty-icon">
-              <i class="fas fa-truck"></i>
-            </div>
-            <h3>No Recent Shipments</h3>
-            <p>You haven't shipped any chemicals recently.</p>
-          </div>
-        {% endif %}
+    <!-- Recent Shipments Section -->
+    <div class="col-lg-12">
+      <div class="card">
+        <div class="card-header">
+          <h2>Recent Shipments</h2>
+        </div>
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Chemical</th>
+                <th>Destination</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if shipments %}
+              {% for shipment in shipments %}
+              <tr>
+                <td>{{ shipment.timestamp.strftime('%Y-%m-%d') }}</td>
+                <td>{{ shipment.chemical.name }}</td>
+                <td>{{ shipment.destination_org.name }}</td>
+                <td>
+                  <span class="badge badge-{{ 'success' if shipment.status == 'delivered' else 'warning' }}">
+                    {{ shipment.status|title }}
+                  </span>
+                </td>
+                <td>
+                  <a href="{{ url_for('manufacturer_bp.view_shipment', shipment_id=shipment.id) }}"
+                    class="btn btn-sm btn-secondary">Details</a>
+                </td>
+              </tr>
+              {% endfor %}
+              {% else %}
+              <tr>
+                <td colspan="5" class="text-center py-4 text-muted">No recent shipments.</td>
+              </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
 <script>
-  document.addEventListener('DOMContentLoaded', function() {
+  document.addEventListener('DOMContentLoaded', function () {
     const filterSelect = document.getElementById('chemicalFilter');
-    const chemicalCards = document.querySelectorAll('.chemical-card');
-    
-    filterSelect.addEventListener('change', function() {
+    const rows = document.querySelectorAll('.chemical-row');
+
+    filterSelect.addEventListener('change', function () {
       const selectedValue = this.value;
-      
-      chemicalCards.forEach(card => {
-        const status = card.getAttribute('data-status');
-        
-        if (selectedValue === 'all') {
-          card.style.display = 'block';
-        } else if (selectedValue === 'in_stock' && status === 'Storage') {
-          card.style.display = 'block';
-        } else if (selectedValue === 'shipped' && status === 'In Transit') {
-          card.style.display = 'block';
-        } else if (selectedValue === 'delivered' && status === 'Delivered') {
-          card.style.display = 'block';
-        } else {
-          card.style.display = 'none';
-        }
+
+      rows.forEach(row => {
+        const status = row.getAttribute('data-status');
+        let show = false;
+
+        if (selectedValue === 'all') show = true;
+        else if (selectedValue === 'in_stock' && status === 'Storage') show = true;
+        else if (selectedValue === 'shipped' && status === 'In Transit') show = true;
+        else if (selectedValue === 'delivered' && status === 'Delivered') show = true;
+
+        row.style.display = show ? '' : 'none';
       });
     });
   });

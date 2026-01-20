@@ -3,7 +3,7 @@ Database reset script - drops all tables and recreates them with RBAC support
 This will completely erase all data in the database and set up initial admin user
 """
 from app import create_app, db
-from app.models import create_admin_user
+from app.models import create_admin_user, User, Organization, RoleType
 import os
 import logging
 
@@ -45,6 +45,65 @@ with app.app_context():
         print("Default password: Admin@123 - Please change this immediately after first login!")
     else:
         print(f"Admin user already existed: {admin_user.username} ({admin_user.email})")
+    
+    # Create Test Organization and Users
+    print("\nSetting up Test Organization and Users...")
+    
+    # Create Test Organization
+    test_org = Organization(
+        name="Test Organization",
+        email_domain="test.in",
+        description="Organization for testing purposes",
+        can_manufacture=True,
+        can_distribute=True,
+        can_receive=True,
+        active=True
+    )
+    db.session.add(test_org)
+    db.session.commit()
+    print(f"Created organization: {test_org.name} ({test_org.email_domain})")
+    
+    # Create Manufacturer User
+    man_user = User(
+        username="manufacturer",
+        email="man@test.in",
+        first_name="Test",
+        last_name="Manufacturer",
+        role=RoleType.MANUFACTURER,
+        organization_id=test_org.id,
+        active=True
+    )
+    man_user.set_password("1234")
+    db.session.add(man_user)
+    
+    # Create Distributor User
+    dist_user = User(
+        username="distributor",
+        email="dist@test.in",
+        first_name="Test",
+        last_name="Distributor",
+        role=RoleType.DISTRIBUTOR,
+        organization_id=test_org.id,
+        active=True
+    )
+    dist_user.set_password("1234")
+    db.session.add(dist_user)
+    
+    # Create Customer User
+    cust_user = User(
+        username="customer",
+        email="cust@test.in",
+        first_name="Test",
+        last_name="Customer",
+        role=RoleType.CUSTOMER,
+        organization_id=test_org.id,
+        active=True
+    )
+    cust_user.set_password("1234")
+    db.session.add(cust_user)
+    
+    db.session.commit()
+    print("Created test users: man@test.in, dist@test.in, cust@test.in (Password: 1234)")
     
     
     # Create allowed locations list (for validation)

@@ -4,187 +4,118 @@
 
 {% block content %}
 <div class="auth-container">
-    <h2>Register</h2>
-    
-    {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
+    <div class="auth-card card">
+        <h2 class="auth-title">Register</h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
         {% for category, message in messages %}
-        <div class="alert {{ category }}">{{ message }}</div>
+        <div class="alert alert-{{ category }}">{{ message }}</div>
         {% endfor %}
-    {% endif %}
-    {% endwith %}
-    
-    <div class="auth-form">
+        {% endif %}
+        {% endwith %}
+
         <form method="POST" action="{{ url_for('auth.register') }}">
             {{ form.csrf_token }}
-            
-            <div class="form-group">
-                {{ form.email.label }} {{ form.email(class="form-control") }}
-                <small class="form-text text-muted">Your email must be from a registered organization domain.</small>
-                {% if form.email.errors %}
-                    <div class="error">
-                        {% for error in form.email.errors %}
-                        <span>{{ error }}</span>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-            </div>
-            
-            <div class="form-group">
-                {{ form.username.label }} {{ form.username(class="form-control") }}
-                {% if form.username.errors %}
-                    <div class="error">
-                        {% for error in form.username.errors %}
-                        <span>{{ error }}</span>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-            </div>
-            
+
             <div class="form-row">
-                <div class="form-group col-md-6">
-                    {{ form.first_name.label }} {{ form.first_name(class="form-control") }}
+                <div class="col-md-6 form-group">
+                    <label class="form-label">{{ form.first_name.label.text }}</label>
+                    {{ form.first_name(class="form-control") }}
                     {% if form.first_name.errors %}
-                        <div class="error">
-                            {% for error in form.first_name.errors %}
-                            <span>{{ error }}</span>
-                            {% endfor %}
-                        </div>
+                    <div class="text-danger mt-1 small">
+                        {% for error in form.first_name.errors %}
+                        <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
                     {% endif %}
                 </div>
-                <div class="form-group col-md-6">
-                    {{ form.last_name.label }} {{ form.last_name(class="form-control") }}
+                <div class="col-md-6 form-group">
+                    <label class="form-label">{{ form.last_name.label.text }}</label>
+                    {{ form.last_name(class="form-control") }}
                     {% if form.last_name.errors %}
-                        <div class="error">
-                            {% for error in form.last_name.errors %}
-                            <span>{{ error }}</span>
-                            {% endfor %}
-                        </div>
+                    <div class="text-danger mt-1 small">
+                        {% for error in form.last_name.errors %}
+                        <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
                     {% endif %}
                 </div>
             </div>
-            
+
             <div class="form-group">
-                {{ form.role.label }} {{ form.role(class="form-control") }}
-                <small class="form-text text-muted">Your organization must have permission for the selected role.</small>
+                <label class="form-label">{{ form.email.label.text }}</label>
+                {{ form.email(class="form-control") }}
+                <small class="text-secondary mt-1 d-block">Your email must be from a registered organization
+                    domain.</small>
+                {% if form.email.errors %}
+                <div class="text-danger mt-1 small">
+                    {% for error in form.email.errors %}
+                    <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">{{ form.username.label.text }}</label>
+                {{ form.username(class="form-control") }}
+                {% if form.username.errors %}
+                <div class="text-danger mt-1 small">
+                    {% for error in form.username.errors %}
+                    <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">{{ form.role.label.text }}</label>
+                {{ form.role(class="form-control") }}
+                <small class="text-secondary mt-1 d-block">Your organization must have permission for the selected
+                    role.</small>
                 {% if form.role.errors %}
-                    <div class="error">
-                        {% for error in form.role.errors %}
-                        <span>{{ error }}</span>
-                        {% endfor %}
-                    </div>
+                <div class="text-danger mt-1 small">
+                    {% for error in form.role.errors %}
+                    <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
                 {% endif %}
             </div>
-            
-            <div class="form-group">
-                {{ form.password.label }} {{ form.password(class="form-control") }}
-                {% if form.password.errors %}
-                    <div class="error">
+
+            <div class="form-row">
+                <div class="col-md-6 form-group">
+                    <label class="form-label">{{ form.password.label.text }}</label>
+                    {{ form.password(class="form-control") }}
+                    {% if form.password.errors %}
+                    <div class="text-danger mt-1 small">
                         {% for error in form.password.errors %}
-                        <span>{{ error }}</span>
+                        <div>{{ error }}</div>
                         {% endfor %}
                     </div>
-                {% endif %}
-            </div>
-            
-            <div class="form-group">
-                {{ form.confirm_password.label }} {{ form.confirm_password(class="form-control") }}
-                {% if form.confirm_password.errors %}
-                    <div class="error">
+                    {% endif %}
+                </div>
+                <div class="col-md-6 form-group">
+                    <label class="form-label">{{ form.confirm_password.label.text }}</label>
+                    {{ form.confirm_password(class="form-control") }}
+                    {% if form.confirm_password.errors %}
+                    <div class="text-danger mt-1 small">
                         {% for error in form.confirm_password.errors %}
-                        <span>{{ error }}</span>
+                        <div>{{ error }}</div>
                         {% endfor %}
                     </div>
-                {% endif %}
+                    {% endif %}
+                </div>
             </div>
-            
-            <div class="form-group">
-                {{ form.submit(class="btn btn-primary") }}
+
+            <div class="form-group mt-4">
+                {{ form.submit(class="btn btn-primary w-100") }}
             </div>
         </form>
-    </div>
-    
-    <div class="auth-links">
-        <p>Already have an account? <a href="{{ url_for('auth.login') }}">Login</a></p>
+
+        <div class="text-center mt-3">
+            <p>Already have an account? <a href="{{ url_for('auth.login') }}">Login</a></p>
+        </div>
     </div>
 </div>
-
-<style>
-    .auth-container {
-        max-width: 600px;
-        margin: 40px auto;
-        padding: 20px;
-        background-color: #fff;
-        border-radius: 8px;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-    }
-    
-    .auth-form {
-        margin: 20px 0;
-    }
-    
-    .form-group {
-        margin-bottom: 15px;
-    }
-    
-    .form-row {
-        display: flex;
-        gap: 15px;
-    }
-    
-    .form-control {
-        width: 100%;
-        padding: 10px;
-        border: 1px solid #ddd;
-        border-radius: 4px;
-    }
-    
-    .error {
-        color: #dc3545;
-        font-size: 0.9rem;
-        margin-top: 5px;
-    }
-    
-    .alert {
-        padding: 10px;
-        border-radius: 4px;
-        margin-bottom: 15px;
-    }
-    
-    .alert.error {
-        background-color: #f8d7da;
-        color: #721c24;
-        border: 1px solid #f5c6cb;
-    }
-    
-    .alert.success {
-        background-color: #d4edda;
-        color: #155724;
-        border: 1px solid #c3e6cb;
-    }
-    
-    .alert.info {
-        background-color: #d1ecf1;
-        color: #0c5460;
-        border: 1px solid #bee5eb;
-    }
-    
-    .btn-primary {
-        background-color: #007bff;
-        color: white;
-        border: none;
-        padding: 10px 15px;
-        border-radius: 4px;
-        cursor: pointer;
-    }
-    
-    .btn-primary:hover {
-        background-color: #0069d9;
-    }
-    
-    .auth-links {
-        text-align: center;
-        margin-top: 20px;
-    }
-</style>
 {% endblock %}

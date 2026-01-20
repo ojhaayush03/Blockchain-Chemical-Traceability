@@ -135,11 +135,19 @@ def process_order(order_id):
     # Get available chemicals for each order item
     order_items = {}
     for item in order.items:
-        # Find matching chemicals by name and CAS number
-        matching_chemicals = Chemical.query.filter(
-            Chemical.name == item.chemical_name,
-            Chemical.current_location == 'Storage'
-        ).all()
+        # Find matching chemicals by name (case-insensitive) or CAS number
+        # And ensure they are in Storage and have sufficient quantity
+        query = Chemical.query.filter(
+            (Chemical.name.ilike(item.chemical_name)) |
+            (Chemical.cas_number == item.chemical_cas if hasattr(item, 'chemical_cas') and item.chemical_cas else False)
+        ).filter(
+            Chemical.current_location == 'Storage',
+            Chemical.quantity >= item.quantity
+        )
+        
+        matching_chemicals = query.all()
+        
+        logger.info(f"Order Item {item.id} ({item.chemical_name}): Found {len(matching_chemicals)} matching chemicals")
         
         order_items[item.id] = {
             'item': item,
@@ -238,7 +246,7 @@ def ship_order(order_id):
             
             # Create movement log
             movement = MovementLog(
-                tag_id=chemical.rfid_tag,
+                # Removed tag_id
                 location='In Transit',
                 timestamp=datetime.utcnow(),
                 purpose=f'Order shipment #{order.order_number} (Tracking: {tracking_number}, Carrier: {carrier})',
@@ -295,16 +303,16 @@ def log_movement():
     
     if form.validate_on_submit():
         try:
-            # Find the chemical by RFID tag
-            chemical = Chemical.query.filter_by(rfid_tag=form.rfid_tag.data).first()
+            # Find the chemical by ID from form
+            chemical = Chemical.query.filter_by(id=form.chemical_id.data).first()
             
             if not chemical:
-                flash('Chemical with this RFID tag not found.', 'error')
+                flash('Chemical not found.', 'error')
                 return render_template('distributor/log_movement.html', form=form)
             
             # Create new movement record
             movement = MovementLog(
-                tag_id=chemical.rfid_tag,
+                # Removed tag_id
                 chemical_id=chemical.id,
                 location=form.destination_location.data,
                 source_location=form.source_location.data,
@@ -367,266 +375,15 @@ def log_movement():
     
     return render_template('distributor/log_movement.html', form=form)
 
-@distributor_bp.route('/movements', methods=['GET'])
-@login_required
-@distributor_required
-def view_movements():
-    """Route for distributors to view their logged movements"""
-    movements = MovementLog.query.filter_by(moved_by_user_id=current_user.id).order_by(MovementLog.timestamp.desc()).all()
-    return render_template('distributor/movements.html', movements=movements)
+
 
 @distributor_bp.route('/api/chemical/rfid/<rfid_tag>', methods=['GET'])
 @login_required
 @distributor_required
 def get_chemical_by_rfid(rfid_tag):
     """API endpoint to get chemical info by RFID tag"""
-    chemical = Chemical.query.filter_by(rfid_tag=rfid_tag).first()
-    
-    if not chemical:
-        return jsonify({'error': 'Chemical not found'}), 404
-    
-    return jsonify({
-        'id': chemical.id,
-        'name': chemical.name,
-        'chemical_formula': chemical.chemical_formula,
-        'batch_number': chemical.batch_number,
-        'current_location': chemical.current_location,
-        'unit': chemical.unit
-    })
+    return jsonify({'error': 'RFID support removed'}), 410
 
 # This route is already defined above, removing duplicate
 
-# This route is already defined above, removing duplicate
-
-# This route is already defined above, removing duplicate
-@distributor_bp.route('/orders/<int:order_id>/approve', methods=['GET', 'POST'])
-@login_required
-@distributor_required
-def approve_order_duplicate(order_id):
-    """Route for distributors to approve a pending order"""
-    order = ChemicalOrder.query.get_or_404(order_id)
-    
-    # Check if order is in pending status
-    if order.status != 'pending':
-        flash('This order cannot be approved because it is not in pending status.', 'warning')
-        return redirect(url_for('distributor_bp.view_order', order_id=order.id))
-    
-    if request.method == 'POST':
-        # Update order status to approved
-        order.status = 'approved'
-        order.approved_by_user_id = current_user.id
-        order.approved_date = datetime.utcnow()
-        
-        # Create audit log
-        audit_log = AuditLog(
-            action='order_approved',
-            object_type='order',
-            object_id=order.id,
-            user_id=current_user.id,
-            organization_id=current_user.organization_id,
-            details=f"Order #{order.order_number} approved by {current_user.email}"
-        )
-        db.session.add(audit_log)
-        
-        try:
-            db.session.commit()
-            flash(f'Order #{order.order_number} has been approved successfully.', 'success')
-            
-            # TODO: Send notification to customer about order approval
-            
-            return redirect(url_for('distributor_bp.manage_orders'))
-        except Exception as e:
-            db.session.rollback()
-            flash(f'Error approving order: {str(e)}', 'error')
-            return redirect(url_for('distributor_bp.view_order', order_id=order.id))
-    
-    return render_template('distributor/approve_order.html', order=order)
-
-# This route is already defined above, removing duplicate
-@distributor_bp.route('/orders/<int:order_id>/process', methods=['GET', 'POST'])
-@login_required
-@distributor_required
-def process_order_duplicate(order_id):
-    """Route for distributors to process an approved order"""
-    order = ChemicalOrder.query.get_or_404(order_id)
-    
-    # Check if order is in approved status
-    if order.status != 'approved':
-        flash('This order cannot be processed because it is not in approved status.', 'warning')
-        return redirect(url_for('distributor_bp.view_order', order_id=order.id))
-    
-    if request.method == 'POST':
-        # Get chemical assignments from form
-        chemical_assignments = {}
-        for item in order.items:
-            chemical_id = request.form.get(f'chemical_{item.id}')
-            if chemical_id:
-                chemical_assignments[item.id] = int(chemical_id)
-        
-        # Validate that all items have assigned chemicals
-        if len(chemical_assignments) != len(order.items):
-            flash('All order items must have assigned chemicals.', 'error')
-            return redirect(url_for('distributor_bp.process_order', order_id=order.id))
-        
-        # Update order status to processing
-        order.status = 'processing'
-        order.processing_date = datetime.utcnow()
-        order.processed_by_user_id = current_user.id
-        
-        # Store chemical assignments in order metadata
-        if not order.metadata:
-            order.metadata = {}
-        order.metadata['chemical_assignments'] = chemical_assignments
-        
-        # Create audit log
-        audit_log = AuditLog(
-            action='order_processing',
-            object_type='order',
-            object_id=order.id,
-            user_id=current_user.id,
-            organization_id=current_user.organization_id,
-            details=f"Order #{order.order_number} processing started by {current_user.email}"
-        )
-        db.session.add(audit_log)
-        
-        try:
-            db.session.commit()
-            flash(f'Order #{order.order_number} is now being processed.', 'success')
-            
-            # TODO: Send notification to customer about order processing
-            
-            return redirect(url_for('distributor_bp.manage_orders'))
-        except Exception as e:
-            db.session.rollback()
-            flash(f'Error processing order: {str(e)}', 'error')
-    
-    # Get available chemicals for each order item
-    available_chemicals = {}
-    for item in order.items:
-        # Find chemicals that match the name or CAS number and have sufficient quantity
-        matching_chemicals = Chemical.query.filter(
-            (Chemical.name == item.chemical_name) | 
-            (Chemical.cas_number == item.chemical_cas if item.chemical_cas else False)
-        ).filter(
-            Chemical.quantity >= item.quantity,
-            Chemical.current_custodian_org_id == current_user.organization_id
-        ).all()
-        
-        available_chemicals[item.id] = matching_chemicals
-    
-    return render_template('distributor/process_order.html', 
-                           order=order,
-                           available_chemicals=available_chemicals)
-
-# This route is already defined above, removing duplicate
-@distributor_bp.route('/orders/<int:order_id>/ship', methods=['GET', 'POST'])
-@login_required
-@distributor_required
-def ship_order_duplicate(order_id):
-    """Route for distributors to ship a processed order"""
-    order = ChemicalOrder.query.get_or_404(order_id)
-    
-    # Check if order is in processing status
-    if order.status != 'processing':
-        flash('This order cannot be shipped because it is not in processing status.', 'warning')
-        return redirect(url_for('distributor_bp.view_order', order_id=order.id))
-    
-    if request.method == 'POST':
-        # Get shipping details from form
-        tracking_number = request.form.get('tracking_number')
-        carrier = request.form.get('carrier')
-        estimated_delivery = datetime.strptime(request.form.get('estimated_delivery'), '%Y-%m-%dT%H:%M')
-        shipping_notes = request.form.get('shipping_notes')
-        
-        # Update order status to shipped
-        order.status = 'shipped'
-        order.shipped_date = datetime.utcnow()
-        order.shipped_by_user_id = current_user.id
-        
-        # Store shipping details in order metadata
-        if not order.metadata:
-            order.metadata = {}
-        order.metadata['shipping'] = {
-            'tracking_number': tracking_number,
-            'carrier': carrier,
-            'estimated_delivery': estimated_delivery.isoformat(),
-            'shipping_notes': shipping_notes
-        }
-        
-        # Create movement logs for each chemical in the order
-        chemical_assignments = order.metadata.get('chemical_assignments', {})
-        movement_logs = []
-        
-        for item_id, chemical_id in chemical_assignments.items():
-            item = OrderItem.query.get(int(item_id))
-            chemical = Chemical.query.get(int(chemical_id))
-            
-            if item and chemical:
-                # Create movement log
-                movement = MovementLog(
-                    tag_id=chemical.rfid_tag,
-                    chemical_id=chemical.id,
-                    location='In Transit',
-                    source_location=chemical.current_location,
-                    destination_location=order.delivery_address,
-                    timestamp=datetime.utcnow(),
-                    purpose='shipping',
-                    status='in_transit',
-                    remarks=f"Shipped as part of order #{order.order_number}",
-                    quantity_moved=item.quantity,
-                    moved_by_user_id=current_user.id,
-                    source_org_id=current_user.organization_id,
-                    destination_org_id=order.customer_org_id,
-                    tracking_number=tracking_number
-                )
-                
-                db.session.add(movement)
-                movement_logs.append(movement)
-                
-                # Update chemical quantity and location
-                chemical.quantity -= item.quantity
-                chemical.current_location = 'In Transit'
-                chemical.last_updated = datetime.utcnow()
-        
-        # Create audit log
-        audit_log = AuditLog(
-            action='order_shipped',
-            object_type='order',
-            object_id=order.id,
-            user_id=current_user.id,
-            organization_id=current_user.organization_id,
-            details=f"Order #{order.order_number} shipped by {current_user.email} with tracking #{tracking_number}"
-        )
-        db.session.add(audit_log)
-        
-        try:
-            db.session.commit()
-            flash(f'Order #{order.order_number} has been shipped successfully.', 'success')
-            
-            # Try to record on blockchain if available
-            if BlockchainClient:
-                try:
-                    blockchain_client = BlockchainClient()
-                    for movement in movement_logs:
-                        tx_hash = blockchain_client.record_movement(
-                            movement_id=str(movement.id),
-                            chemical_id=movement.chemical_id,
-                            source=movement.source_location,
-                            destination=movement.destination_location,
-                            timestamp=movement.timestamp.isoformat(),
-                            distributor_id=current_user.organization_id
-                        )
-                        
-                        if tx_hash:
-                            movement.blockchain_recorded = True
-                except Exception as e:
-                    flash(f'Order shipped but blockchain recording failed: {str(e)}. An administrator will review this.', 'warning')
-            
-            # TODO: Send notification to customer about order shipment
-            
-            return redirect(url_for('distributor_bp.manage_orders'))
-        except Exception as e:
-            db.session.rollback()
-            flash(f'Error shipping order: {str(e)}', 'error')
-    
-    return render_template('distributor/ship_order.html', order=order)
+# Duplicates removed

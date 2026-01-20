@@ -20,7 +20,7 @@ print(f"ETH_PRIVATE_KEY: {'Set' if os.environ.get('ETH_PRIVATE_KEY') else 'Not s
 
 # Test data
 test_data = {
-    "tag_id": "TEST-TAG-002",
+    "chemical_id": 12345,
     'location': 'Test Lab',
     'moved_by': 'Test User',
     'purpose': 'Testing',

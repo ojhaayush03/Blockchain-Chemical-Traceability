@@ -30,7 +30,7 @@ contract ChemicalTraceability {
     // Enhanced Chemical struct with RBAC fields
     struct Chemical {
         string name;
-        string rfidTag;
+        uint256 chemicalId;
         uint256 manufacturerOrgId;   // ID of manufacturer organization
         uint256 registeredByUserId;  // ID of user who registered
         uint256 currentCustodianId;  // Current organization that has custody
@@ -41,7 +41,7 @@ contract ChemicalTraceability {
     
     // Enhanced MovementRecord with validation
     struct MovementRecord {
-        string rfidTag;
+        uint256 chemicalId;
         string location;
         string sourceLocation;       // Where moved from
         uint256 movedByUserId;      // User who initiated movement
@@ -62,19 +62,19 @@ contract ChemicalTraceability {
     uint256 private userCounter = 1;
     
     // Storage mappings
-    mapping(string => Chemical) public chemicals;
-    mapping(string => MovementRecord[]) public movementHistory;
+    mapping(uint256 => Chemical) public chemicals;
+    mapping(uint256 => MovementRecord[]) public movementHistory;
     mapping(uint256 => Organization) public organizations;
     mapping(address => User) public users;
     mapping(string => bool) public validLocations;  // Whitelist of valid locations
     mapping(string => bool) public authorizedPersonnel; // Whitelist of authorized personnel
     
     // Events
-    event ChemicalRegistered(string rfidTag, string name, uint256 timestamp, uint256 manufacturerOrgId);
-    event MovementRecorded(string rfidTag, string location, uint256 timestamp, string validationStatus);
+    event ChemicalRegistered(uint256 chemicalId, string name, uint256 timestamp, uint256 manufacturerOrgId);
+    event MovementRecorded(uint256 chemicalId, string location, uint256 timestamp, string validationStatus);
     event OrganizationAdded(uint256 orgId, string name, string emailDomain);
     event UserAdded(uint256 userId, address userAddress, Role role, uint256 organizationId);
-    event AnomalyDetected(string rfidTag, string anomalyType, string description);
+    event AnomalyDetected(uint256 chemicalId, string anomalyType, string description);
     
     constructor() {
         owner = msg.sender;
@@ -193,17 +193,17 @@ contract ChemicalTraceability {
     
     // Enhanced register chemical function with RBAC
     function registerChemical(
-        string memory _rfidTag, 
+        uint256 _chemicalId, 
         string memory _name, 
         string memory _manufacturer // We still store the manufacturer name
     ) public onlyManufacturer {
-        require(!chemicals[_rfidTag].isRegistered, "Chemical already registered");
+        require(!chemicals[_chemicalId].isRegistered, "Chemical already registered");
         
         uint256 manufacturerOrgId = users[msg.sender].organizationId;
         
-        chemicals[_rfidTag] = Chemical({
+        chemicals[_chemicalId] = Chemical({
             name: _name,
-            rfidTag: _rfidTag,
+            chemicalId: _chemicalId,
             manufacturerOrgId: manufacturerOrgId,
             registeredByUserId: uint256(uint160(msg.sender)), // Convert address to uint for storage
             currentCustodianId: manufacturerOrgId, // Initially with manufacturer
@@ -212,19 +212,19 @@ contract ChemicalTraceability {
             isActive: true
         });
         
-        emit ChemicalRegistered(_rfidTag, _name, block.timestamp, manufacturerOrgId);
+        emit ChemicalRegistered(_chemicalId, _name, block.timestamp, manufacturerOrgId);
     }
     
     // Enhanced movement record function with validation
     function recordMovement(
-        string memory _rfidTag,
+        uint256 _chemicalId,
         string memory _location,
         string memory _movedBy, // Keep for compatibility
         string memory _purpose,
         string memory _status
     ) public onlyDistributor {
-        require(chemicals[_rfidTag].isRegistered, "Chemical not registered");
-        require(chemicals[_rfidTag].isActive, "Chemical is deactivated");
+        require(chemicals[_chemicalId].isRegistered, "Chemical not registered");
+        require(chemicals[_chemicalId].isActive, "Chemical is deactivated");
         require(validLocations[_location], "Invalid location");
         
         // Perform basic validation
@@ -235,12 +235,12 @@ contract ChemicalTraceability {
             validationStatus = "suspicious";
         }
         
-        uint256 sourceOrgId = chemicals[_rfidTag].currentCustodianId;
+        uint256 sourceOrgId = chemicals[_chemicalId].currentCustodianId;
         uint256 destOrgId = users[msg.sender].organizationId;
         
         // Create movement record
         MovementRecord memory newRecord = MovementRecord({
-            rfidTag: _rfidTag,
+            chemicalId: _chemicalId,
             location: _location,
             sourceLocation: "", // Would need to get this from previous record
             movedByUserId: uint256(uint160(msg.sender)),
@@ -255,21 +255,21 @@ contract ChemicalTraceability {
         
         // Only update custodian if verified
         if (keccak256(bytes(validationStatus)) == keccak256(bytes("verified"))) {
-            chemicals[_rfidTag].currentCustodianId = destOrgId;
+            chemicals[_chemicalId].currentCustodianId = destOrgId;
         }
         
         // Add to movement history
-        movementHistory[_rfidTag].push(newRecord);
+        movementHistory[_chemicalId].push(newRecord);
         
-        emit MovementRecorded(_rfidTag, _location, block.timestamp, validationStatus);
+        emit MovementRecorded(_chemicalId, _location, block.timestamp, validationStatus);
     }
     
     // Original view functions with some enhancements
-    function getMovementHistoryCount(string memory _rfidTag) public view returns (uint256) {
-        return movementHistory[_rfidTag].length;
+    function getMovementHistoryCount(uint256 _chemicalId) public view returns (uint256) {
+        return movementHistory[_chemicalId].length;
     }
     
-    function getMovementRecord(string memory _rfidTag, uint256 _index) public view returns (
+    function getMovementRecord(uint256 _chemicalId, uint256 _index) public view returns (
         string memory location,
         string memory sourceLocation,
         string memory purpose,
@@ -277,8 +277,8 @@ contract ChemicalTraceability {
         string memory validationStatus,
         uint256 timestamp
     ) {
-        require(_index < movementHistory[_rfidTag].length, "Index out of bounds");
-        MovementRecord memory record = movementHistory[_rfidTag][_index];
+        require(_index < movementHistory[_chemicalId].length, "Index out of bounds");
+        MovementRecord memory record = movementHistory[_chemicalId][_index];
         
         return (
             record.location,
@@ -292,11 +292,11 @@ contract ChemicalTraceability {
     
     // Report anomaly in the blockchain
     function reportAnomaly(
-        string memory _rfidTag,
+        uint256 _chemicalId,
         string memory _anomalyType,
         string memory _description
     ) public {
-        require(chemicals[_rfidTag].isRegistered, "Chemical not registered");
-        emit AnomalyDetected(_rfidTag, _anomalyType, _description);
+        require(chemicals[_chemicalId].isRegistered, "Chemical not registered");
+        emit AnomalyDetected(_chemicalId, _anomalyType, _description);
     }
 }

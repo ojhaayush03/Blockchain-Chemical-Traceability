@@ -17,7 +17,9 @@ print(f"ETH_PRIVATE_KEY: {'Set' if os.environ.get('ETH_PRIVATE_KEY') else 'Not S
 # Test data
 test_data = {
     "name": "Test Chemical",
-    "rfid_tag": "TEST-TAG-004",  # Using a new tag
+    "name": "Test Chemical",
+    # rfid_tag removed
+    "manufacturer": "Test Manufacturer",
     "manufacturer": "Test Manufacturer",
     "current_location": "Test Lab",
     "quantity": 100.0,
@@ -55,8 +57,13 @@ time.sleep(15)  # Wait for transaction to be confirmed
 
 print("\nStep 3: Verifying blockchain registration...")
 # Verify blockchain registration
+# Verify blockchain registration
+# The response from register-chemical contains the chemical_id
+chemical_id = response.json().get('chemical_id')
+print(f"Using Chemical ID: {chemical_id}")
+
 verify_response = requests.get(
-    f'http://localhost:5000/blockchain-verification/{test_data["rfid_tag"]}'
+    f'http://localhost:5000/blockchain-verification/{chemical_id}'
 )
 
 print(f"\nVerification Status Code: {verify_response.status_code}")

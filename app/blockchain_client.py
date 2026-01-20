@@ -112,12 +112,12 @@ class BlockchainClient:
             self.connected = False
             return False
     
-    def register_chemical(self, rfid_tag, name, manufacturer):
+    def register_chemical(self, chemical_id, name, manufacturer):
         """Register a new chemical on the blockchain"""
         try:
             # Build transaction
             txn = self.contract.functions.registerChemical(
-                rfid_tag, name, manufacturer
+                int(chemical_id), name, manufacturer
             ).build_transaction({
                 'from': self.account_address,
                 'nonce': self.w3.eth.get_transaction_count(self.account_address),
@@ -144,10 +144,10 @@ class BlockchainClient:
                 'error': str(e)
             }
     
-    def record_movement(self, rfid_tag, location, moved_by=None, purpose=None, status=None):
+    def record_movement(self, chemical_id, location, moved_by=None, purpose=None, status=None):
         """Record a chemical movement on the blockchain"""
         try:
-            print(f"DEBUG: Recording movement for RFID tag: {rfid_tag}")
+            print(f"DEBUG: Recording movement for Chemical ID: {chemical_id}")
             
             # Check connection before proceeding
             if not self.w3.is_connected():
@@ -161,15 +161,15 @@ class BlockchainClient:
                 # Reload contract after reconnection
                 self.contract = self.w3.eth.contract(address=self.contract_address, abi=self.contract.abi)
             
-            # Ensure all parameters are strings
-            rfid_tag = str(rfid_tag)
+            # Ensure chemical_id is int
+            chemical_id = int(chemical_id)
             location = str(location)
             moved_by = str(moved_by or "")
             purpose = str(purpose or "")
             status = str(status or "")
             
             print(f"DEBUG: Parameters for recordMovement:")
-            print(f"  - RFID Tag: {rfid_tag}")
+            print(f"  - Chemical ID: {chemical_id}")
             print(f"  - Location: {location}")
             print(f"  - Moved By: {moved_by}")
             print(f"  - Purpose: {purpose}")
@@ -178,7 +178,7 @@ class BlockchainClient:
             # Estimate gas for the transaction
             try:
                 gas_estimate = self.contract.functions.recordMovement(
-                    rfid_tag,
+                    chemical_id,
                     location,
                     moved_by,
                     purpose,
@@ -206,7 +206,7 @@ class BlockchainClient:
                 print(f"DEBUG: Current nonce: {nonce}")
                 
                 txn = self.contract.functions.recordMovement(
-                    rfid_tag,
+                    chemical_id,
                     location,
                     moved_by,
                     purpose,
@@ -255,7 +255,7 @@ class BlockchainClient:
                 'error': str(e)
             }
     
-    def get_chemical_registration(self, rfid_tag):
+    def get_chemical_registration(self, chemical_id):
         """Check if a chemical is registered on the blockchain by checking transaction history"""
         try:
             # Check if we're connected
@@ -272,7 +272,7 @@ class BlockchainClient:
             
             # Since we don't have a direct getChemical function, we'll check if the chemical has been registered
             # by looking for the transaction that registered it
-            print(f"DEBUG: Checking if chemical {rfid_tag} is registered on blockchain")
+            print(f"DEBUG: Checking if chemical {chemical_id} is registered on blockchain")
             
             # First, let's check if there's a transaction receipt for this chemical
             # We can do this by getting the transaction events or checking the contract state
@@ -281,7 +281,7 @@ class BlockchainClient:
             # an error, the chemical exists in the contract
             try:
                 # Try to get the movement history count - this should work if the chemical exists
-                count = self.contract.functions.getMovementHistoryCount(rfid_tag).call()
+                count = self.contract.functions.getMovementHistoryCount(int(chemical_id)).call()
                 print(f"DEBUG: Chemical exists on blockchain with {count} movement records")
                 
                 # Since we know the chemical exists, we can look for the registration transaction
@@ -291,14 +291,14 @@ class BlockchainClient:
                 return {
                     'success': True,
                     'registered': True,
-                    'transaction_hash': self.get_registration_tx_hash(rfid_tag),
+                    'transaction_hash': self.get_registration_tx_hash(chemical_id),
                     'movement_count': count
                 }
             except Exception as e:
                 error_str = str(e).lower()
                 if "revert" in error_str or "invalid opcode" in error_str or "execution reverted" in error_str:
                     # This likely means the chemical doesn't exist (contract reverted)
-                    print(f"DEBUG: Chemical {rfid_tag} not found on blockchain (contract revert)")
+                    print(f"DEBUG: Chemical {chemical_id} not found on blockchain (contract revert)")
                     return {
                         'success': True,
                         'registered': False,
@@ -320,17 +320,17 @@ class BlockchainClient:
                 'error': str(e)
             }
     
-    def get_registration_tx_hash(self, rfid_tag):
+    def get_registration_tx_hash(self, chemical_id):
         """Get the transaction hash for the chemical registration (placeholder)"""
         # In a real implementation, we would query the blockchain for the registration event
         # or look it up in our local database
         # For now, return a placeholder
         return "0x..." # Placeholder
     
-    def get_movement_history(self, rfid_tag):
+    def get_movement_history(self, chemical_id):
         """Get the complete movement history for a chemical from blockchain"""
         try:
-            print(f"DEBUG: Getting movement history for RFID tag: {rfid_tag}")
+            print(f"DEBUG: Getting movement history for Chemical ID: {chemical_id}")
             
             # Check connection before proceeding
             if not self.w3.is_connected():
@@ -345,16 +345,16 @@ class BlockchainClient:
                 self.contract = self.w3.eth.contract(address=self.contract_address, abi=self.contract.abi)
             
             # Get count of movement records
-            print(f"DEBUG: Calling getMovementHistoryCount for {rfid_tag}")
-            count = self.contract.functions.getMovementHistoryCount(rfid_tag).call()
+            print(f"DEBUG: Calling getMovementHistoryCount for {chemical_id}")
+            count = self.contract.functions.getMovementHistoryCount(int(chemical_id)).call()
             print(f"DEBUG: Found {count} movement records on blockchain")
             
             # Get all movement records
             history = []
             for i in range(count):
                 print(f"DEBUG: Fetching movement record {i+1}/{count}")
-                location, moved_by, purpose, status, timestamp = self.contract.functions.getMovementRecord(
-                    rfid_tag, i
+                location, moved_by, purpose, status, validationStatus, timestamp = self.contract.functions.getMovementRecord(
+                    int(chemical_id), i
                 ).call()
                 
                 print(f"DEBUG: Record {i+1}: location={location}, timestamp={timestamp}")

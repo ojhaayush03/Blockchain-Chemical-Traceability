@@ -78,7 +78,7 @@ class ChemicalForm(FlaskForm):
         ('ml', 'Milliliters')
     ], validators=[DataRequired()])
     storage_conditions = TextAreaField('Storage Conditions', validators=[Optional(), Length(max=200)])
-    rfid_tag = StringField('RFID Tag', validators=[DataRequired(), Length(max=100)])
+    # Removed rfid_tag
     current_location = StringField('Current Location', validators=[DataRequired(), Length(max=100)])
     blockchain_register = BooleanField('Register on Blockchain')
     submit = SubmitField('Register Chemical')
@@ -108,7 +108,7 @@ class ChemicalRegistrationForm(FlaskForm):
     ], validators=[DataRequired()])
     storage_condition = TextAreaField('Storage Conditions', validators=[Optional(), Length(max=200)])
     handling_instructions = TextAreaField('Handling Instructions', validators=[Optional(), Length(max=500)])
-    rfid_tag = StringField('RFID Tag', validators=[Optional(), Length(max=100)])
+    # Removed rfid_tag
     initial_location = StringField('Initial Location', validators=[Optional(), Length(max=100)])
     msds_document = FileField('MSDS Document', validators=[Optional()])
     blockchain_register = BooleanField('Register on Blockchain')
@@ -116,7 +116,7 @@ class ChemicalRegistrationForm(FlaskForm):
     submit = SubmitField('Register Chemical')
 
 class MovementForm(FlaskForm):
-    rfid_tag = StringField('RFID Tag', validators=[DataRequired(), Length(max=100)])
+    # Removed rfid_tag
     chemical_id = HiddenField('Chemical ID', validators=[DataRequired()])
     movement_type = SelectField('Movement Type', choices=[
         ('transfer', 'Transfer to Another Location'),
@@ -164,7 +164,7 @@ class ShipmentForm(FlaskForm):
 
 class VerifyReceiptForm(FlaskForm):
     movement_id = StringField('Movement ID', validators=[DataRequired(), Length(max=100)])
-    rfid_tag = StringField('RFID Tag', validators=[Optional(), Length(max=100)])
+    # Removed rfid_tag
     submit = SubmitField('Verify Shipment')
 
 class ConfirmReceiptForm(FlaskForm):
@@ -172,8 +172,9 @@ class ConfirmReceiptForm(FlaskForm):
     receipt_notes = TextAreaField('Receipt Notes', validators=[Optional(), Length(max=500)])
     received_quantity = FloatField('Actual Received Quantity', validators=[Optional()])
     confirm_quantity = BooleanField('Confirm Quantity Matches', validators=[DataRequired()])
+    confirm_quantity = BooleanField('Confirm Quantity Matches', validators=[DataRequired()])
     confirm_condition = BooleanField('Confirm Good Condition', validators=[DataRequired()])
-    rfid_tag = StringField('RFID Tag Verification', validators=[Optional(), Length(max=100)])
+    # Removed rfid_tag
     submit = SubmitField('Confirm Receipt')
 
 class AnomalyResolutionForm(FlaskForm):

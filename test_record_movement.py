@@ -2,6 +2,7 @@ import os
 import sys
 import json
 import traceback
+import time
 from dotenv import load_dotenv
 from web3 import Web3
 
@@ -45,17 +46,17 @@ try:
         print("✅ record_movement method exists")
         
         # Test with sample data
-        test_tag = "TEST-TAG-DEBUG"
+        test_chemical_id = int(time.time())
         test_location = "Test Location"
         test_moved_by = "Test User"
         test_purpose = "Testing"
         test_status = "In Transit"
         
-        print(f"Calling record_movement with tag: {test_tag}")
+        print(f"Calling record_movement with chemical ID: {test_chemical_id}")
         
         try:
             result = client.record_movement(
-                test_tag,
+                test_chemical_id,
                 test_location,
                 test_moved_by,
                 test_purpose,
@@ -85,17 +86,17 @@ try:
         print("✅ record_movement method exists")
         
         # Test with sample data
-        test_tag = "TEST-TAG-DEBUG"
+        test_chemical_id = int(time.time()) + 1
         test_location = "Test Location"
         test_moved_by = "Test User"
         test_purpose = "Testing"
         test_status = "In Transit"
         
-        print(f"Calling record_movement with tag: {test_tag}")
+        print(f"Calling record_movement with chemical ID: {test_chemical_id}")
         
         try:
             result = client.record_movement(
-                test_tag,
+                test_chemical_id,
                 test_location,
                 test_moved_by,
                 test_purpose,
@@ -120,29 +121,28 @@ try:
     
     app = create_app()
     with app.app_context():
-        from app import blockchain_client
+        # Needed because create_app accesses environment variables
+        pass
         
-        if blockchain_client is None:
-            print("❌ blockchain_client is None")
-        else:
-            print(f"✅ blockchain_client is initialized as: {type(blockchain_client).__name__}")
+        if hasattr(app, 'blockchain_client') and app.blockchain_client:
+            print(f"✅ blockchain_client is initialized as: {type(app.blockchain_client).__name__}")
             
             # Test record_movement method
-            if hasattr(blockchain_client, 'record_movement'):
+            if hasattr(app.blockchain_client, 'record_movement'):
                 print("✅ record_movement method exists")
                 
                 # Test with sample data
-                test_tag = "TEST-TAG-DEBUG"
+                test_chemical_id = int(time.time()) + 2
                 test_location = "Test Location"
                 test_moved_by = "Test User"
                 test_purpose = "Testing"
                 test_status = "In Transit"
                 
-                print(f"Calling record_movement with tag: {test_tag}")
+                print(f"Calling record_movement with chemical ID: {test_chemical_id}")
                 
                 try:
-                    result = blockchain_client.record_movement(
-                        test_tag,
+                    result = app.blockchain_client.record_movement(
+                        test_chemical_id,
                         test_location,
                         test_moved_by,
                         test_purpose,
@@ -156,6 +156,9 @@ try:
                     traceback.print_exc()
             else:
                 print("❌ record_movement method does not exist")
+        else:
+             print("❌ blockchain_client is None or not initialized in app")
+
 except Exception as e:
     print(f"❌ Error testing application's blockchain client: {str(e)}")
     traceback.print_exc()

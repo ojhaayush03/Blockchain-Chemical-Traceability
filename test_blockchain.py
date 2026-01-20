@@ -52,11 +52,11 @@ if connected:
             
             # Try to call a contract function
             try:
-                # Try to get the count of movement records for a test tag
-                test_tag = "TEST-TAG-001"
-                count = contract.functions.getMovementHistoryCount(test_tag).call()
+                # Try to get the count of movement records for a test chemical ID
+                test_id = 12345
+                count = contract.functions.getMovementHistoryCount(test_id).call()
                 print(f"\nTest contract call successful!")
-                print(f"Movement history count for '{test_tag}': {count}")
+                print(f"Movement history count for ID {test_id}: {count}")
             except Exception as e:
                 print(f"\nError calling contract function: {str(e)}")
     except Exception as e:

@@ -8,7 +8,7 @@
         <div class="col-12">
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="{{ url_for('manufacturer_bp.dashboard') }}">Manufacturer Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('dashboard_bp.dashboard') }}">Dashboard</a></li>
                     <li class="breadcrumb-item active">View Shipment</li>
                 </ol>
             </nav>
@@ -31,7 +31,8 @@
                         <tr>
                             <th>Status:</th>
                             <td>
-                                <span class="badge {% if shipment.status == 'in_transit' %}bg-warning{% elif shipment.status == 'delivered' %}bg-success{% else %}bg-secondary{% endif %}">
+                                <span
+                                    class="badge {% if shipment.status == 'in_transit' %}bg-warning{% elif shipment.status == 'delivered' %}bg-success{% else %}bg-secondary{% endif %}">
                                     {{ shipment.status|title|replace('_', ' ') }}
                                 </span>
                             </td>
@@ -99,10 +100,7 @@
                             <th>Name:</th>
                             <td>{{ chemical.name }}</td>
                         </tr>
-                        <tr>
-                            <th>RFID Tag:</th>
-                            <td>{{ chemical.rfid_tag }}</td>
-                        </tr>
+
                         <tr>
                             <th>Batch Number:</th>
                             <td>{{ chemical.batch_number }}</td>
@@ -173,7 +171,7 @@
     </div>
 
     <div class="mt-4">
-        <a href="{{ url_for('manufacturer_bp.dashboard') }}" class="btn btn-primary">Back to Dashboard</a>
+        <a href="{{ url_for('dashboard_bp.dashboard') }}" class="btn btn-primary">Back to Dashboard</a>
     </div>
 </div>
 {% endblock %}

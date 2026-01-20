@@ -16,7 +16,7 @@ print(f"ETH_PRIVATE_KEY: {'Set' if os.environ.get('ETH_PRIVATE_KEY') else 'Not S
 # Test data
 test_data = {
     "name": "Test Chemical",
-    "rfid_tag": "TEST-TAG-002",
+    # Removed rfid_tag
     "manufacturer": "Test Manufacturer",
     "current_location": "Test Lab",
     "quantity": 100.0,

@@ -3,185 +3,179 @@
 {% block title %}Distributor Dashboard{% endblock %}
 
 {% block content %}
-<div class="dashboard-container">
-  <div class="dashboard-header">
-    <h1>Distributor Dashboard</h1>
-    <p>Welcome, {{ current_user.first_name }} {{ current_user.last_name }}</p>
-    <div class="dashboard-actions">
-      <a href="{{ url_for('distributor_bp.manage_orders') }}" class="btn btn-primary">
-        <i class="fas fa-clipboard-list"></i> Manage Orders
+<div class="container">
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1>Distributor Dashboard</h1>
+      <p class="text-secondary mb-0">Welcome, {{ current_user.first_name }} {{ current_user.last_name }}</p>
+    </div>
+    <div>
+      <a href="{{ url_for('distributor_bp.manage_orders') }}" class="btn btn-primary mr-2">
+        <i class="fas fa-clipboard-list mr-2"></i>Manage Orders
       </a>
-      <a href="{{ url_for('distributor_bp.log_movement') }}" class="btn btn-outline-secondary">
-        <i class="fas fa-truck-moving"></i> Log Movement
+      <a href="{{ url_for('distributor_bp.log_movement') }}" class="btn btn-secondary">
+        <i class="fas fa-truck-moving mr-2"></i>Log Movement
       </a>
     </div>
   </div>
 
-  <div class="dashboard-stats">
+  <!-- Stats Grid -->
+  <div class="stats-grid">
     <div class="stat-card">
-      <div class="stat-icon">
-        <i class="fas fa-shopping-cart"></i>
-      </div>
-      <div class="stat-content">
-        <h3>{{ stats.pending_orders }}</h3>
-        <p>Pending Orders</p>
-      </div>
+      <div class="label">Pending Orders</div>
+      <div class="value">{{ stats.pending_orders }}</div>
     </div>
     <div class="stat-card">
-      <div class="stat-icon">
-        <i class="fas fa-box-open"></i>
-      </div>
-      <div class="stat-content">
-        <h3>{{ stats.processing_orders }}</h3>
-        <p>Processing</p>
-      </div>
+      <div class="label">Processing</div>
+      <div class="value">{{ stats.processing_orders }}</div>
     </div>
     <div class="stat-card">
-      <div class="stat-icon">
-        <i class="fas fa-truck"></i>
-      </div>
-      <div class="stat-content">
-        <h3>{{ stats.shipped_orders }}</h3>
-        <p>Shipped</p>
-      </div>
+      <div class="label">Shipped</div>
+      <div class="value">{{ stats.shipped_orders }}</div>
     </div>
     <div class="stat-card">
-      <div class="stat-icon">
-        <i class="fas fa-check-circle"></i>
-      </div>
-      <div class="stat-content">
-        <h3>{{ stats.completed_orders }}</h3>
-        <p>Completed</p>
-      </div>
+      <div class="label">Completed</div>
+      <div class="value">{{ stats.completed_orders }}</div>
     </div>
   </div>
 
-  <div class="dashboard-content">
-    <div class="content-section">
-      <div class="section-header">
-        <h2>Customer Orders</h2>
-        <div class="section-actions">
-          <div class="filter-group">
-            <label for="orderFilter">Filter by:</label>
-            <select id="orderFilter" class="form-control">
+  <!-- Main Content -->
+  <div class="row">
+    <!-- Orders Section -->
+    <div class="col-12 mb-4">
+      <div class="card">
+        <div class="card-header">
+          <h2>Customer Orders</h2>
+          <div style="width: 200px;">
+            <select id="orderFilter" class="form-control form-control-sm">
               <option value="all">All Orders</option>
-              <option value="pending">Pending Approval</option>
+              <option value="pending">Pending</option>
               <option value="approved">Approved</option>
               <option value="processing">Processing</option>
               <option value="shipped">Shipped</option>
               <option value="delivered">Delivered</option>
-              <option value="cancelled">Cancelled</option>
             </select>
           </div>
         </div>
-      </div>
 
-      <div class="order-list">
-        {% if orders %}
-          {% for order in orders %}
-          <div class="order-card" data-status="{{ order.status }}">
-            <div class="order-header">
-              <div class="order-title">
-                <h3>Order #{{ order.order_number }}</h3>
-                <span class="order-status {{ order.status }}">{{ order.status|title }}</span>
-              </div>
-              <div class="order-date">
-                <p>Ordered: {{ order.order_date.strftime('%Y-%m-%d') }}</p>
-                {% if order.required_by_date %}
-                <p>Required by: {{ order.required_by_date.strftime('%Y-%m-%d') }}</p>
-                {% endif %}
-              </div>
-            </div>
-            
-            <div class="order-summary">
-              <p><strong>Customer:</strong> {{ order.customer_org.name }}</p>
-              <p><strong>Items:</strong> {{ order.items|length }}</p>
-              <p><strong>Total:</strong> ${{ "%.2f"|format(order.total_amount) }}</p>
-            </div>
-            
-            <div class="order-actions">
-              <a href="{{ url_for('distributor_bp.view_order', order_id=order.id) }}" class="btn btn-outline-primary">View Details</a>
-              {% if order.status == 'pending' %}
-              <a href="{{ url_for('distributor_bp.approve_order', order_id=order.id) }}" class="btn btn-success">Approve</a>
-              {% elif order.status == 'approved' %}
-              <a href="{{ url_for('distributor_bp.process_order', order_id=order.id) }}" class="btn btn-outline-secondary">Process</a>
-              {% elif order.status == 'processing' %}
-              <a href="{{ url_for('distributor_bp.ship_order', order_id=order.id) }}" class="btn btn-outline-info">Ship</a>
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Order #</th>
+                <th>Date</th>
+                <th>Customer</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if orders %}
+              {% for order in orders %}
+              <tr class="order-row" data-status="{{ order.status }}">
+                <td><strong>#{{ order.order_number }}</strong></td>
+                <td>{{ order.order_date.strftime('%Y-%m-%d') }}</td>
+                <td>{{ order.customer_org.name }}</td>
+                <td>${{ "%.2f"|format(order.total_amount) }}</td>
+                <td>
+                  <span
+                    class="badge badge-{{ 'warning' if order.status == 'pending' else 'info' if order.status == 'processing' else 'success' }}">
+                    {{ order.status|title }}
+                  </span>
+                </td>
+                <td>
+                  <a href="{{ url_for('distributor_bp.view_order', order_id=order.id) }}"
+                    class="btn btn-sm btn-secondary">View</a>
+                  {% if order.status == 'pending' %}
+                  <a href="{{ url_for('distributor_bp.approve_order', order_id=order.id) }}"
+                    class="btn btn-sm btn-success">Approve</a>
+                  {% elif order.status == 'approved' %}
+                  <a href="{{ url_for('distributor_bp.process_order', order_id=order.id) }}"
+                    class="btn btn-sm btn-primary">Process</a>
+                  {% elif order.status == 'processing' %}
+                  <a href="{{ url_for('distributor_bp.ship_order', order_id=order.id) }}"
+                    class="btn btn-sm btn-info">Ship</a>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+              {% else %}
+              <tr>
+                <td colspan="6" class="text-center py-4 text-muted">No active orders found.</td>
+              </tr>
               {% endif %}
-            </div>
-          </div>
-          {% endfor %}
-        {% else %}
-          <div class="empty-state">
-            <div class="empty-icon">
-              <i class="fas fa-clipboard-list"></i>
-            </div>
-            <h3>No Orders to Process</h3>
-            <p>There are no customer orders requiring your attention at this time.</p>
-          </div>
-        {% endif %}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
-    <div class="content-section">
-      <div class="section-header">
-        <h2>Recent Movements</h2>
-      </div>
-
-      <div class="movement-list">
-        {% if movements %}
-          {% for movement in movements %}
-          <div class="movement-card">
-            <div class="movement-header">
-              <h3>{{ movement.chemical.name }}</h3>
-              <span class="movement-date">{{ movement.timestamp.strftime('%Y-%m-%d') }}</span>
-            </div>
-            <div class="movement-details">
-              <p><strong>From:</strong> {{ movement.source_org.name }}</p>
-              <p><strong>To:</strong> {{ movement.destination_org.name }}</p>
-              <p><strong>Status:</strong> 
-                <span class="badge bg-{{ 'success' if movement.status == 'delivered' else 'warning' }}">
-                  {{ movement.status|title }}
-                </span>
-              </p>
-            </div>
-            <div class="movement-actions">
-              <a href="{{ url_for('dashboard_bp.movement_detail', movement_id=movement.id) }}" class="btn btn-sm btn-outline-primary">View Details</a>
-              {% if movement.status == 'in_transit' %}
-              <!-- Update movement status button removed until route is implemented -->
+    <!-- Recent Movements Section -->
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">
+          <h2>Recent Movements</h2>
+        </div>
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Chemical</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Status</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if movements %}
+              {% for movement in movements %}
+              <tr>
+                <td>{{ movement.timestamp.strftime('%Y-%m-%d') }}</td>
+                <td>{{ movement.chemical.name }}</td>
+                <td>{{ movement.source_org.name }}</td>
+                <td>{{ movement.destination_org.name }}</td>
+                <td>
+                  <span class="badge badge-{{ 'success' if movement.status == 'delivered' else 'warning' }}">
+                    {{ movement.status|title }}
+                  </span>
+                </td>
+                <td>
+                  <a href="{{ url_for('dashboard_bp.movement_detail', movement_id=movement.id) }}"
+                    class="btn btn-sm btn-secondary">View</a>
+                </td>
+              </tr>
+              {% endfor %}
+              {% else %}
+              <tr>
+                <td colspan="6" class="text-center py-4 text-muted">No recent movements.</td>
+              </tr>
               {% endif %}
-            </div>
-          </div>
-          {% endfor %}
-        {% else %}
-          <div class="empty-state">
-            <div class="empty-icon">
-              <i class="fas fa-truck-moving"></i>
-            </div>
-            <h3>No Recent Movements</h3>
-            <p>No chemical movements have been logged recently.</p>
-          </div>
-        {% endif %}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
 <script>
-  document.addEventListener('DOMContentLoaded', function() {
+  document.addEventListener('DOMContentLoaded', function () {
     const filterSelect = document.getElementById('orderFilter');
-    const orderCards = document.querySelectorAll('.order-card');
-    
-    filterSelect.addEventListener('change', function() {
+    const rows = document.querySelectorAll('.order-row');
+
+    filterSelect.addEventListener('change', function () {
       const selectedValue = this.value;
-      
-      orderCards.forEach(card => {
-        const status = card.getAttribute('data-status');
-        
+
+      rows.forEach(row => {
+        const status = row.getAttribute('data-status');
         if (selectedValue === 'all' || selectedValue === status) {
-          card.style.display = 'block';
+          row.style.display = '';
         } else {
-          card.style.display = 'none';
+          row.style.display = 'none';
         }
       });
     });
